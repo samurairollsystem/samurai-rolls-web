@@ -16,23 +16,44 @@ export type StaffSession = {
   role: StaffRole;
 };
 
-/** Personal autenticado con al menos un rol, o null. */
-export async function getStaffSession(): Promise<StaffSession | null> {
-  if (!getPublicEnv()) return null;
+type AuthState =
+  | { kind: "anon" }
+  /** Hay sesión pero no se pudieron leer los roles (p. ej. faltan permisos en la base). */
+  | { kind: "db-error" }
+  /** Hay sesión pero el usuario no tiene ningún rol del personal. */
+  | { kind: "no-role" }
+  | { kind: "staff"; session: StaffSession };
+
+async function getAuthState(): Promise<AuthState> {
+  if (!getPublicEnv()) return { kind: "anon" };
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return { kind: "anon" };
 
-  const [{ data: roleRows }, { data: profile }] = await Promise.all([
+  const [{ data: roleRows, error: rolesError }, { data: profile }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", user.id),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
+  if (rolesError) {
+    // Se registra en los logs del servidor (Vercel → Logs) sin datos sensibles.
+    console.error("[auth] No se pudieron leer los roles:", rolesError.code, rolesError.message);
+    return { kind: "db-error" };
+  }
   const roles = STAFF_ROLES.filter((r) => roleRows?.some((x) => x.role === r));
-  if (roles.length === 0) return null;
+  if (roles.length === 0) return { kind: "no-role" };
 
-  return { userId: user.id, email: user.email ?? "", fullName: profile?.full_name ?? "", roles, role: roles[0] };
+  return {
+    kind: "staff",
+    session: { userId: user.id, email: user.email ?? "", fullName: profile?.full_name ?? "", roles, role: roles[0] },
+  };
+}
+
+/** Personal autenticado con al menos un rol, o null. */
+export async function getStaffSession(): Promise<StaffSession | null> {
+  const state = await getAuthState();
+  return state.kind === "staff" ? state.session : null;
 }
 
 export function hasAnyRole(session: StaffSession, roles: StaffRole[]): boolean {
@@ -48,8 +69,13 @@ export async function requireStaff(roles?: StaffRole[]): Promise<StaffSession> {
   // El panel siempre se genera en el momento de la petición (sesión, roles y
   // la hora que usa Supabase para validar el token): nunca se prerenderiza.
   await connection();
-  const session = await getStaffSession();
-  if (!session) redirect("/login");
+  const state = await getAuthState();
+  if (state.kind === "anon") redirect("/login");
+  // Con sesión pero sin rol (o sin permisos en la base): volver a /login sin
+  // explicación parecía un fallo de contraseña. Ahora se dice qué pasa.
+  if (state.kind === "db-error") redirect("/login?error=permisos");
+  if (state.kind === "no-role") redirect("/login?error=sin-rol");
+  const session = state.session;
   if (roles && !hasAnyRole(session, roles)) redirect("/admin/sin-acceso");
   return session;
 }

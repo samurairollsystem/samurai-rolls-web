@@ -10,12 +10,23 @@ import { LoginForm } from "./login-form";
 export const metadata: Metadata = { title: "Acceso del personal", robots: { index: false, follow: false } };
 
 async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const { next, setup } = await searchParams;
+  const { next, setup, error } = await searchParams;
   return (
     <div className="flex flex-col gap-4">
       {setup === "ok" && (
         <p role="status" className="rounded-control bg-success-soft px-3 py-2 text-sm text-success">
           Administrador creado. Ya puedes iniciar sesión.
+        </p>
+      )}
+      {error === "permisos" && (
+        <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">
+          Tu contraseña es correcta, pero la base de datos no dejó leer tu rol. Falta aplicar los permisos:
+          ejecuta <code>supabase/deploy/actualizar-1000-permisos.sql</code> en el SQL Editor de Supabase.
+        </p>
+      )}
+      {error === "sin-rol" && (
+        <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">
+          Tu contraseña es correcta, pero esta cuenta no tiene ningún rol del personal asignado.
         </p>
       )}
       <LoginForm next={typeof next === "string" ? next : undefined} />
