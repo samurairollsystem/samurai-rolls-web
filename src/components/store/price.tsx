@@ -4,7 +4,8 @@ import type { Money } from "@/types/catalog";
 
 /**
  * Precio principal (USD si existe) y, debajo, el de la otra moneda si el
- * plato lo tiene. Cada moneda se administra por separado: no se convierte.
+ * plato lo tiene. El precio en Bs. es el manual o, si la tienda convierte,
+ * el calculado con la tasa oficial (lo resuelve catalog.service).
  */
 export function Price({ price, compareAt, size = "md", className }: {
   price: Money;

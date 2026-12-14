@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { CheckboxField, FormSection, SelectField, TextAreaField, TextField, type FormState } from "@/components/admin/form/fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { currencyConfig, CURRENCIES, type CurrencyCode } from "@/config/currency";
 import { centsToInput, formatCents } from "@/lib/money";
-import type { AdminPaymentMethod, AdminStoreOrdering, AdminZone } from "@/services/admin/ordering.admin";
+import type { AdminPaymentMethod, AdminRate, AdminStoreOrdering, AdminZone } from "@/services/admin/ordering.admin";
 import { PAYMENT_DETAIL_FIELDS, PAYMENT_KIND_LABELS, type PaymentMethodKind } from "@/types/ordering";
-import { savePaymentMethod, saveOrderingSettings, saveZone } from "./actions";
+import { addManualRate, refreshRateAction, savePaymentMethod, saveOrderingSettings, saveZone } from "./actions";
 
 function Result({ state, pending, savedText = "Guardado." }: { state: FormState; pending: boolean; savedText?: string }) {
   if (pending) return null;
@@ -78,6 +78,16 @@ export function OrderingSettingsForm({ store, readiness }: { store: AdminStoreOr
             options={CURRENCIES.map((c) => ({ value: c, label: currencyConfig.labels[c] }))}
           />
         </div>
+        <SelectField
+          label="Precios en bolívares"
+          name="vesPolicy"
+          defaultValue={store.vesPolicy}
+          hint="Con la tasa BCV, los platos y zonas sin precio en Bs. se calculan solos: USD × tasa oficial del día. Si un plato tiene precio manual en Bs., se usa ese."
+          options={[
+            { value: "convert_from_usd", label: "Calcular con la tasa oficial del BCV (automático)" },
+            { value: "manual_only", label: "Solo precios en Bs. cargados a mano" },
+          ]}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <CheckboxField name="deliveryEnabled" label="Delivery" defaultChecked={store.deliveryEnabled} />
           <CheckboxField name="pickupEnabled" label="Retiro en el local" defaultChecked={store.pickupEnabled} />
@@ -250,6 +260,104 @@ export function ZonesSection({ zones }: { zones: AdminZone[] }) {
         <Button variant="secondary" className="self-start" onClick={() => setEditing("new")}>
           Agregar zona
         </Button>
+      )}
+    </FormSection>
+  );
+}
+
+// --- Tasa BCV ---------------------------------------------------------------
+
+const rateFmt = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const dateFmt = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", weekday: "short", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" });
+
+export function ExchangeRateSection({
+  rates,
+  current,
+  upcoming,
+  policy,
+}: {
+  rates: AdminRate[];
+  current: AdminRate | null;
+  upcoming: AdminRate | null;
+  policy: AdminStoreOrdering["vesPolicy"];
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<FormState>({});
+  const [manual, manualAction, manualPending] = useActionState<FormState, FormData>(addManualRate, {});
+  useRefreshOnSave(manual);
+
+  return (
+    <FormSection
+      title="Tasa oficial BCV"
+      description="Se actualiza sola todos los días (y también cuando entra un pedido si la tasa tiene más de 12 horas). Cada pedido en Bs. guarda la tasa con la que se cobró."
+    >
+      {policy !== "convert_from_usd" && (
+        <p className="rounded-card bg-bg p-3 text-sm text-fg-muted ring-1 ring-line">
+          La conversión está desactivada: elige «Calcular con la tasa oficial del BCV» en Recepción de pedidos para usarla en la tienda.
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-card bg-bg p-4 ring-1 ring-gold/50">
+          <p className="text-xs text-fg-subtle">Vigente</p>
+          {current ? (
+            <>
+              <p className="text-3xl font-extrabold tabular-nums">{rateFmt.format(current.vesPerUsd)} Bs.</p>
+              <p className="text-xs text-fg-muted">
+                por dólar · {current.source} · desde {dateFmt.format(new Date(current.effectiveAt))}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-warning">Todavía no hay tasa registrada.</p>
+          )}
+        </div>
+        {upcoming && (
+          <div className="rounded-card bg-bg p-4 ring-1 ring-line">
+            <p className="text-xs text-fg-subtle">Próxima (ya publicada por el BCV)</p>
+            <p className="text-2xl font-extrabold tabular-nums">{rateFmt.format(upcoming.vesPerUsd)} Bs.</p>
+            <p className="text-xs text-fg-muted">rige desde {dateFmt.format(new Date(upcoming.effectiveAt))}</p>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="secondary"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await refreshRateAction();
+              setResult(r);
+              if (r.ok) router.refresh();
+            })
+          }
+        >
+          {pending ? "Consultando el BCV…" : "Actualizar ahora"}
+        </Button>
+        {result.ok && <p role="status" className="text-sm text-success">{result.id}</p>}
+        {result.error && <p role="alert" className="text-sm text-danger">{result.error}</p>}
+      </div>
+      <details className="rounded-card bg-bg p-4 ring-1 ring-line">
+        <summary className="cursor-pointer text-sm font-bold">Registrar la tasa a mano (si el BCV no responde)</summary>
+        <form action={manualAction} className="flex flex-wrap items-end gap-3 pt-4">
+          <TextField label="Bs. por dólar" name="rate" inputMode="decimal" placeholder="301,37" error={manual.fieldErrors?.rate} className="w-48" />
+          <Button type="submit" disabled={manualPending}>
+            {manualPending ? "Guardando…" : "Registrar tasa"}
+          </Button>
+          {manual.ok && <p role="status" className="text-sm text-success">{manual.id}</p>}
+          {manual.error && !manual.fieldErrors && <p role="alert" className="text-sm text-danger">{manual.error}</p>}
+        </form>
+      </details>
+      {rates.length > 1 && (
+        <details>
+          <summary className="cursor-pointer text-sm font-bold text-fg-muted">Historial reciente</summary>
+          <ul className="mt-3 flex flex-col gap-1 text-sm text-fg-muted">
+            {rates.map((r, i) => (
+              <li key={i} className="tabular-nums">
+                {dateFmt.format(new Date(r.effectiveAt))}: {rateFmt.format(r.vesPerUsd)} Bs. · {r.source}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </FormSection>
   );

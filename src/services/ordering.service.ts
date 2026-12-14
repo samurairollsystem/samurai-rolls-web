@@ -20,6 +20,7 @@ const CLOSED: OrderingConfig = {
   pickupInstructions: "",
   paymentMethods: [],
   zones: [],
+  vesPerUsd: null,
 };
 
 export async function getOrderingConfig(): Promise<OrderingConfig> {
@@ -31,13 +32,14 @@ export async function getOrderingConfig(): Promise<OrderingConfig> {
   const supabase = createSupabasePublicClient();
   if (!supabase) return CLOSED;
 
-  const [settings, methods, zones] = await Promise.all([
+  const [settings, methods, zones, rateRes] = await Promise.all([
     supabase
       .from("store_settings")
-      .select("orders_enabled, enabled_currencies, default_currency, delivery_enabled, pickup_enabled, pickup_address, pickup_instructions")
+      .select("orders_enabled, enabled_currencies, default_currency, delivery_enabled, pickup_enabled, pickup_address, pickup_instructions, ves_price_policy")
       .maybeSingle(),
     supabase.from("payment_methods").select("id, kind, display_name, accepted_currencies").eq("is_active", true).order("sort_order"),
     supabase.from("delivery_zones").select("id, name, description, fee_usd_cents, fee_ves_cents").eq("is_active", true).order("sort_order").order("name"),
+    supabase.rpc("current_exchange_rate"),
   ]);
 
   if (settings.error || !settings.data) {
@@ -45,6 +47,9 @@ export async function getOrderingConfig(): Promise<OrderingConfig> {
     return CLOSED;
   }
   const s = settings.data;
+  const converting = s.ves_price_policy === "convert_from_usd";
+  const rawRate = rateRes.data !== null && rateRes.data !== undefined ? Number(rateRes.data) : Number.NaN;
+  const rate = converting && rawRate > 0 ? rawRate : null;
   const paymentMethods = (methods.data ?? []).map((m) => ({
     id: m.id,
     kind: m.kind as PaymentMethodKind,
@@ -67,7 +72,9 @@ export async function getOrderingConfig(): Promise<OrderingConfig> {
       name: z.name,
       description: z.description,
       feeUsdCents: z.fee_usd_cents,
-      feeVesCents: z.fee_ves_cents === null ? null : Number(z.fee_ves_cents),
+      // Igual que create_order(): costo manual en Bs. o, si se convierte, USD × tasa
+      feeVesCents: z.fee_ves_cents !== null ? Number(z.fee_ves_cents) : rate !== null && z.fee_usd_cents !== null ? Math.round(z.fee_usd_cents * rate) : null,
     })),
+    vesPerUsd: rate,
   };
 }

@@ -34,6 +34,8 @@ export type OrderingConfig = {
   pickupInstructions: string;
   paymentMethods: PublicPaymentMethod[];
   zones: DeliveryZone[];
+  /** Tasa oficial usada para mostrar precios en Bs. (null si no se convierte) */
+  vesPerUsd: number | null;
 };
 
 export type OrderStatus = "pending_payment" | "confirmed" | "preparing" | "ready" | "out_for_delivery" | "delivered" | "cancelled";

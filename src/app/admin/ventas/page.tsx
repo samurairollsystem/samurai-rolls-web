@@ -3,7 +3,9 @@ import { requireStaff } from "@/lib/auth";
 import { getServerEnv } from "@/lib/env";
 import { listAdminProducts } from "@/services/admin/catalog.admin";
 import { getAdminOrderingSettings } from "@/services/admin/ordering.admin";
-import { OrderingSettingsForm, PaymentMethodsSection, ZonesSection } from "./ventas-forms";
+import { after } from "next/server";
+import { refreshRateIfStale } from "@/services/exchange-rate.service";
+import { ExchangeRateSection, OrderingSettingsForm, PaymentMethodsSection, ZonesSection } from "./ventas-forms";
 
 export const metadata: Metadata = { title: "Pagos y entrega" };
 
@@ -23,6 +25,17 @@ export default async function SalesSettingsPage() {
       readiness.push(`Ningún método de pago activo acepta ${c === "USD" ? "dólares" : "bolívares"}: desactiva esa moneda o agrega un método.`);
   }
 
+  // La lista viene ordenada de la más reciente a la más antigua
+  const now = new Date().toISOString();
+  const currentRate = data.rates.find((r) => r.effectiveAt <= now) ?? null;
+  const upcomingRate = data.rates.find((r) => r.effectiveAt > now) ?? null;
+  if (data.store.vesPolicy === "convert_from_usd") {
+    if (!currentRate)
+      readiness.push("No hay tasa BCV registrada: pulsa «Actualizar ahora» en Tasa oficial BCV o regístrala a mano.");
+    // Al abrir esta página también se renueva la tasa si está vieja
+    after(() => refreshRateIfStale(12));
+  }
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
@@ -30,6 +43,7 @@ export default async function SalesSettingsPage() {
         <p className="max-w-[64ch] text-fg-muted">Abre o cierra la tienda, elige monedas y modalidades de entrega, y carga tus métodos de pago y zonas.</p>
       </header>
       <OrderingSettingsForm store={data.store} readiness={readiness} />
+      <ExchangeRateSection rates={data.rates} current={currentRate} upcoming={upcomingRate} policy={data.store.vesPolicy} />
       <PaymentMethodsSection methods={data.methods} />
       <ZonesSection zones={data.zones} />
     </div>

@@ -100,7 +100,7 @@ export function ProductForm({ kind, product, categories, assets: initialAssets, 
         </div>
       </FormSection>
 
-      <FormSection title="Precios" description="Pon al menos uno. Los precios en USD y en Bs. son independientes: no se convierten solos.">
+      <FormSection title="Precios" description="Pon al menos uno. Si la tienda calcula Bs. con la tasa BCV (Pagos y entrega), deja vacío el precio en Bs.: se calcula solo cada día. Si lo llenas, se usa ese precio fijo.">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Precio en USD" name="priceUsd" inputMode="decimal" defaultValue={centsToInput(product?.priceUsdCents)} error={e.priceUsd} placeholder="12,50" />
           <TextField label="Precio en Bs." name="priceVes" inputMode="decimal" defaultValue={centsToInput(product?.priceVesCents)} error={e.priceVes} placeholder="1250,00" />

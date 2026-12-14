@@ -402,6 +402,23 @@ check("ni el admin puede borrar la auditoría", denied(r));
 r = await as("authenticated", U.cashier, "select count(*)::int n from public.audit_log");
 check("cajero no lee la auditoría", one(r)?.n === 0);
 
+console.log("— Tasa BCV (1100)");
+{
+  await db.query("insert into public.exchange_rates (ves_per_usd, source) values (300, 'BCV prueba')");
+  await as("authenticated", U.admin, "update public.store_settings set ves_price_policy = 'convert_from_usd'");
+  const gy = (await db.query("select price_usd_cents from public.products where slug = 'demo-gyozas'")).rows[0].price_usd_cents;
+  const z = (await db.query("select fee_usd_cents from public.delivery_zones where id = $1", [ZONE])).rows[0].fee_usd_cents;
+  r = await createOrder(orderPayload({ currency: "VES", fulfillment: "delivery", address: { line: "Calle BCV 1", zone_id: ZONE },
+    items: [{ product_id: P_GYOZA, quantity: 2 }] }));
+  const ob = one(r)?.o;
+  const sub = (await db.query("select subtotal_cents from public.orders where order_number = $1", [ob?.order_number ?? ""])).rows[0]?.subtotal_cents;
+  check("con conversión, el plato sin precio en Bs. usa la tasa vigente", Number(sub) === gy * 300 * 2, r.error?.message ?? `${sub} vs ${gy * 600}`);
+  check("con conversión, el delivery de la zona también se convierte", ob && ob.delivery_fee_pending === false && ob.total_cents === gy * 300 * 2 + z * 300, JSON.stringify(ob));
+  r = await db.query("select exchange_rate_ves_per_usd::numeric r from public.orders where order_number = $1", [ob?.order_number]);
+  check("el pedido guarda la tasa usada", Number(r.rows[0]?.r) === 300);
+  await as("authenticated", U.admin, "update public.store_settings set ves_price_policy = 'manual_only'");
+}
+
 // Toda tabla de public tiene RLS
 r = await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`);

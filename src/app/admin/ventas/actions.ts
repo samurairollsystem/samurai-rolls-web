@@ -8,6 +8,7 @@ import { authorizeAction } from "@/lib/auth";
 import { parseMoneyInput } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CACHE_TAGS } from "@/services/cache-tags";
+import { refreshOfficialRate } from "@/services/exchange-rate.service";
 import { PAYMENT_DETAIL_FIELDS, type PaymentMethodKind } from "@/types/ordering";
 
 const currencies = (formData: FormData) =>
@@ -49,11 +50,42 @@ export async function saveOrderingSettings(_prev: FormState, formData: FormData)
       pickup_enabled: pickup,
       pickup_address: pickupAddress,
       pickup_instructions: String(formData.get("pickupInstructions") ?? "").trim().slice(0, 500),
+      ves_price_policy: formData.get("vesPolicy") === "convert_from_usd" ? "convert_from_usd" : "manual_only",
     })
     .eq("id", true);
   if (error) return describeDbError(error);
   updateTag(CACHE_TAGS.ordering);
+  updateTag(CACHE_TAGS.catalog);
   return { ok: true };
+}
+
+// --- Tasa oficial ------------------------------------------------------------
+
+/** «Actualizar ahora»: consulta el BCV y registra la tasa si cambió. */
+export async function refreshRateAction(): Promise<FormState> {
+  const denied = await admin();
+  if (denied) return denied;
+  const r = await refreshOfficialRate();
+  if (r.status === "error") return { error: `${r.error} Puedes registrarla a mano abajo.` };
+  updateTag(CACHE_TAGS.ordering);
+  updateTag(CACHE_TAGS.catalog);
+  return { ok: true, id: r.status === "saved" ? `Tasa registrada: ${r.vesPerUsd} Bs. por dólar (${r.source}).` : `La tasa no ha cambiado: ${r.vesPerUsd} Bs. por dólar.` };
+}
+
+/** Respaldo si el BCV no responde: el admin copia la tasa publicada. */
+export async function addManualRate(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await admin();
+  if (denied) return denied;
+  const raw = String(formData.get("rate") ?? "").trim();
+  // "301,37" o "1.234,56" (coma decimal) · "301.37" (punto decimal)
+  const rate = Number(raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw);
+  if (!(rate >= 1 && rate <= 1_000_000)) return { error: "Tasa no válida. Ejemplo: 301,37", fieldErrors: { rate: "Ejemplo: 301,37" } };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("exchange_rates").insert({ ves_per_usd: Math.round(rate * 1e6) / 1e6, source: "Manual (BCV)", notes: "Registrada desde el panel" });
+  if (error) return describeDbError(error);
+  updateTag(CACHE_TAGS.ordering);
+  updateTag(CACHE_TAGS.catalog);
+  return { ok: true, id: `Tasa registrada: ${rate} Bs. por dólar.` };
 }
 
 // --- Métodos de pago -----------------------------------------------------

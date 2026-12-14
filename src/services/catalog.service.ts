@@ -46,7 +46,16 @@ type ProductRow = {
   combo_components: { item_id: string; quantity: number }[];
 };
 
-function mapProduct(row: ProductRow, url: string): Product {
+/**
+ * Bs. a mostrar: el precio manual si existe; si no, y la tienda convierte
+ * con la tasa oficial, USD × tasa (misma fórmula que create_order()).
+ */
+function vesOf(manual: number | null, usdCents: number | null, rate: number | null): number | null {
+  if (manual !== null) return Number(manual);
+  return rate !== null && usdCents !== null ? Math.round(usdCents * rate) : null;
+}
+
+function mapProduct(row: ProductRow, url: string, rate: number | null): Product {
   const images = [...row.product_images]
     .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
     .flatMap((pi) => toMediaRef(url, pi.media) ?? []);
@@ -59,12 +68,12 @@ function mapProduct(row: ProductRow, url: string): Product {
     description: row.description,
     ingredients: row.ingredients ?? [],
     pieces: row.pieces ?? undefined,
-    price: { usdCents: row.price_usd_cents, vesCents: row.price_ves_cents === null ? null : Number(row.price_ves_cents) },
+    price: { usdCents: row.price_usd_cents, vesCents: vesOf(row.price_ves_cents, row.price_usd_cents, rate) },
     compareAtPrice:
       row.compare_usd_cents !== null || row.compare_ves_cents !== null
         ? {
             usdCents: row.compare_usd_cents,
-            vesCents: row.compare_ves_cents === null ? null : Number(row.compare_ves_cents),
+            vesCents: vesOf(row.compare_ves_cents, row.compare_usd_cents, rate),
           }
         : undefined,
     images,
@@ -77,14 +86,16 @@ function mapProduct(row: ProductRow, url: string): Product {
 
 export async function getCatalog(): Promise<Catalog> {
   "use cache";
-  cacheLife("hours");
-  cacheTag(CACHE_TAGS.catalog);
+  cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.ordering);
 
   const env = getPublicEnv();
   const supabase = createSupabasePublicClient();
-  if (!env || !supabase) return { categories: demoCategories, products: demoProducts };
+  if (!env || !supabase) {
+    cacheLife("hours");
+    return { categories: demoCategories, products: demoProducts };
+  }
 
-  const [cats, prods] = await Promise.all([
+  const [cats, prods, settings, rateRes] = await Promise.all([
     supabase
       .from("categories")
       .select(`id, slug, name, description, sort_order, image:media_assets(${MEDIA_COLS})`)
@@ -102,7 +113,17 @@ export async function getCatalog(): Promise<Catalog> {
       .eq("is_active", true)
       .order("sort_order")
       .returns<ProductRow[]>(),
+    supabase.from("store_settings").select("ves_price_policy").maybeSingle(),
+    supabase.rpc("current_exchange_rate"),
   ]);
+
+  // Con conversión, la tasa cambia a diario (y la nueva rige desde la
+  // medianoche de su fecha valor): el catálogo se renueva cada pocos minutos.
+  const converting = settings.data?.ves_price_policy === "convert_from_usd";
+  const rawRate = converting && rateRes.data !== null ? Number(rateRes.data) : Number.NaN;
+  const rate = rawRate > 0 ? rawRate : null;
+  if (converting) cacheLife("minutes");
+  else cacheLife("hours");
 
   if (cats.error || prods.error) {
     console.error("[catálogo] Error leyendo Supabase:", cats.error?.message ?? prods.error?.message);
@@ -119,7 +140,7 @@ export async function getCatalog(): Promise<Catalog> {
     image: toMediaRef(url, c.image),
   }));
   const activeCategoryIds = new Set(categories.map((c) => c.id));
-  const products = (prods.data ?? []).filter((p) => activeCategoryIds.has(p.category_id)).map((p) => mapProduct(p, url));
+  const products = (prods.data ?? []).filter((p) => activeCategoryIds.has(p.category_id)).map((p) => mapProduct(p, url, rate));
   return { categories, products };
 }
 

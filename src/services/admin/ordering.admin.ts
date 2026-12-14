@@ -15,7 +15,10 @@ export type AdminStoreOrdering = {
   pickupEnabled: boolean;
   pickupAddress: string;
   pickupInstructions: string;
+  vesPolicy: "manual_only" | "convert_from_usd";
 };
+
+export type AdminRate = { vesPerUsd: number; effectiveAt: string; source: string; createdAt: string };
 
 export type AdminPaymentMethod = {
   id: string;
@@ -38,13 +41,13 @@ export type AdminZone = {
   sortOrder: number;
 };
 
-export async function getAdminOrderingSettings(): Promise<{ store: AdminStoreOrdering; methods: AdminPaymentMethod[]; zones: AdminZone[] } | null> {
+export async function getAdminOrderingSettings(): Promise<{ store: AdminStoreOrdering; methods: AdminPaymentMethod[]; zones: AdminZone[]; rates: AdminRate[] } | null> {
   if (!getPublicEnv()) return null;
   const supabase = await createSupabaseServerClient();
-  const [s, m, z] = await Promise.all([
+  const [s, m, z, r] = await Promise.all([
     supabase
       .from("store_settings")
-      .select("orders_enabled, enabled_currencies, default_currency, delivery_enabled, pickup_enabled, pickup_address, pickup_instructions")
+      .select("orders_enabled, enabled_currencies, default_currency, delivery_enabled, pickup_enabled, pickup_address, pickup_instructions, ves_price_policy")
       .maybeSingle(),
     supabase
       .from("payment_methods")
@@ -52,6 +55,7 @@ export async function getAdminOrderingSettings(): Promise<{ store: AdminStoreOrd
       .order("sort_order")
       .order("created_at"),
     supabase.from("delivery_zones").select("id, name, description, fee_usd_cents, fee_ves_cents, is_active, sort_order").order("sort_order").order("name"),
+    supabase.from("exchange_rates").select("ves_per_usd, effective_at, source, created_at").order("effective_at", { ascending: false }).order("id", { ascending: false }).limit(8),
   ]);
   if (s.error || !s.data) throw new Error(`No se pudieron leer los ajustes de venta: ${s.error?.message ?? "sin fila"}`);
   if (m.error) throw new Error(`No se pudieron leer los métodos de pago: ${m.error.message}`);
@@ -66,7 +70,9 @@ export async function getAdminOrderingSettings(): Promise<{ store: AdminStoreOrd
       pickupEnabled: s.data.pickup_enabled,
       pickupAddress: s.data.pickup_address,
       pickupInstructions: s.data.pickup_instructions,
+      vesPolicy: s.data.ves_price_policy === "convert_from_usd" ? "convert_from_usd" : "manual_only",
     },
+    rates: (r.data ?? []).map((x) => ({ vesPerUsd: Number(x.ves_per_usd), effectiveAt: x.effective_at, source: x.source, createdAt: x.created_at })),
     methods: m.data.map((r) => {
       const rel = r.payment_method_details as unknown as { details: unknown } | { details: unknown }[] | null;
       const raw = (Array.isArray(rel) ? rel[0]?.details : rel?.details) ?? {};

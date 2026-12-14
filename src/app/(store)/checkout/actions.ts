@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { refreshRateIfStale } from "@/services/exchange-rate.service";
 import { placeOrder, type CheckoutInput } from "@/services/orders.service";
 
 export type SubmitOrderResult = { ok: true; orderNumber: string; token: string } | { ok: false; error: string };
@@ -13,6 +15,9 @@ export async function submitOrder(input: CheckoutInput & { website?: string }): 
   // Campo trampa: los bots lo rellenan, las personas no lo ven.
   if (input.website) return { ok: false, error: "No se pudo registrar el pedido." };
   const result = await placeOrder(input);
+  // Respaldo del servicio diario: si la tasa tiene más de 12 h, se renueva
+  // después de responder (no retrasa al cliente).
+  after(() => refreshRateIfStale(12));
   if (!result.ok) return { ok: false, error: result.error };
   return { ok: true, orderNumber: result.data.orderNumber, token: result.data.publicToken };
 }
