@@ -36,15 +36,13 @@ export const adminGroups: Record<AdminModule["group"], string> = {
 };
 
 export const adminModules: AdminModule[] = [
-  { slug: "pedidos", label: "Pedidos", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "planned", stage: 2,
+  { slug: "pedidos", label: "Pedidos", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "ready",
     description: "Pedidos entrantes, su estado y su historial." },
-  { slug: "pagos", label: "Verificación de pagos", group: "operacion", roles: ["admin", "cashier"], status: "planned", stage: 2,
+  { slug: "pagos", label: "Verificación de pagos", group: "operacion", roles: ["admin", "cashier"], status: "ready",
     description: "Revisión manual de comprobantes: aprobar o rechazar cada pago." },
   { slug: "repartidores", label: "Repartidores", group: "operacion", roles: ["admin", "cashier", "driver"], status: "planned", stage: 3,
     description: "Asignación de pedidos y registro de entregas." },
-  { slug: "zonas-delivery", label: "Zonas de delivery", group: "operacion", roles: ["admin"], status: "planned", stage: 2,
-    description: "Zonas con tarifa fija y costos manuales de envío." },
-  { slug: "impresion", label: "Impresión", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "planned", stage: 3,
+  { slug: "impresion", label: "Impresión", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "ready",
     description: "Cola de comandas y comprobantes de la impresora térmica." },
   { slug: "biblioteca", label: "Biblioteca multimedia", group: "catalogo", roles: ["admin"], status: "ready",
     description: "Sube, sustituye y organiza todas las imágenes de la marca y la tienda." },
@@ -66,6 +64,8 @@ export const adminModules: AdminModule[] = [
     description: "Registro de egresos del local." },
   { slug: "reportes", label: "Reportes", group: "finanzas", roles: ["admin"], status: "planned", stage: 3,
     description: "Ventas, platos más pedidos y rendimiento por período." },
+  { slug: "ventas", label: "Pagos y entrega", group: "sistema", roles: ["admin"], status: "ready",
+    description: "Abrir la tienda, monedas, delivery o retiro, métodos de pago y zonas de delivery." },
   { slug: "configuracion", label: "Marca y contacto", group: "sistema", roles: ["admin"], status: "ready",
     description: "Logotipo, favicon, portada, datos de contacto y horario." },
 ];

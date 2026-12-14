@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { adminGroups, adminModules, type AdminModule } from "@/config/navigation";
 import { requireStaff } from "@/lib/auth";
 import { getSiteSettings } from "@/services/site.service";
+import { getOrderingConfig } from "@/services/ordering.service";
 import { ROLE_LABELS } from "@/types/auth";
 
 export const metadata = { title: "Dashboard" };
@@ -10,7 +11,7 @@ export const metadata = { title: "Dashboard" };
 const groupOrder = Object.keys(adminGroups) as AdminModule["group"][];
 
 export default async function AdminDashboardPage() {
-  const [staff, settings] = await Promise.all([requireStaff(), getSiteSettings()]);
+  const [staff, settings, ordering] = await Promise.all([requireStaff(), getSiteSettings(), getOrderingConfig()]);
   const modules = adminModules.filter((m) => m.roles.some((r) => staff.roles.includes(r)));
 
   const checklist = [
@@ -18,6 +19,8 @@ export default async function AdminDashboardPage() {
     { done: !!settings.heroImage, label: "Elegir la foto de portada", href: "/admin/configuracion" },
     { done: settings.contactConfirmed, label: "Confirmar WhatsApp, Instagram y zona de delivery", href: "/admin/configuracion" },
     { done: !!settings.favicon, label: "Subir el favicon", href: "/admin/configuracion" },
+    { done: ordering.paymentMethods.length > 0, label: "Cargar los métodos de pago (Pago Móvil, transferencia, Binance)", href: "/admin/ventas" },
+    { done: ordering.ordersEnabled, label: "Abrir la tienda para recibir pedidos", href: "/admin/ventas" },
   ];
   const pending = checklist.filter((c) => !c.done);
 
@@ -26,7 +29,7 @@ export default async function AdminDashboardPage() {
       <header className="flex flex-col gap-2">
         <h1 className="display text-6xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
         <p className="text-fg-muted">
-          {staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Las métricas de ventas aparecerán aquí cuando el checkout esté activo.
+          {staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Los pedidos nuevos y los pagos por verificar están en Pedidos.
         </p>
       </header>
 

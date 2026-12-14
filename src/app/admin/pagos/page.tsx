@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { OrderList } from "@/components/admin/orders/order-list";
+import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
+import { requireStaff } from "@/lib/auth";
+import { listAdminOrders } from "@/services/admin/ordering.admin";
+
+export const metadata: Metadata = { title: "Verificación de pagos" };
+
+export default async function PaymentsPage() {
+  await requireStaff(["admin", "cashier"]);
+  const orders = await listAdminOrders("pago");
+  // Primero los que el cliente dice haber pagado
+  const sorted = [...orders].sort((a, b) => Number(!!b.payment?.reportedAt) - Number(!!a.payment?.reportedAt));
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <AutoRefresh />
+      <header className="flex flex-col gap-2">
+        <h1 className="display text-6xl">Verificación de pagos</h1>
+        <p className="max-w-[64ch] text-fg-muted">
+          Confirma cada pago en tu banco o Binance antes de aprobarlo. Al aprobar, el pedido pasa a cocina. Arriba, los que el cliente marcó como pagados.
+        </p>
+      </header>
+      <OrderList orders={sorted} empty="No hay pagos por verificar." />
+    </div>
+  );
+}

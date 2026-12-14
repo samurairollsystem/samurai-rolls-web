@@ -10,6 +10,8 @@ import { ProductGallery } from "@/components/store/product-gallery";
 import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
 import { getProductBySlug, getProductsByIds, listCategories, listProducts } from "@/services/catalog.service";
 import { getSiteSettings } from "@/services/site.service";
+import { getOrderingConfig } from "@/services/ordering.service";
+import { AddToCart } from "@/components/store/cart/add-to-cart";
 
 export async function generateStaticParams() {
   const products = await listProducts();
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/producto/[slug]">
 
 export default async function ProductPage({ params }: PageProps<"/producto/[slug]">) {
   const { slug } = await params;
-  const [product, settings, categories] = await Promise.all([getProductBySlug(slug), getSiteSettings(), listCategories()]);
+  const [product, settings, categories, ordering] = await Promise.all([getProductBySlug(slug), getSiteSettings(), listCategories(), getOrderingConfig()]);
   if (!product) notFound();
 
   const category = categories.find((c) => c.id === product.categoryId);
@@ -102,16 +104,22 @@ export default async function ProductPage({ params }: PageProps<"/producto/[slug
             </section>
           )}
 
-          <div className="flex flex-col gap-3 rounded-card bg-surface p-4 ring-1 ring-line">
-            <p className="text-sm text-fg-muted">
-              El carrito en línea llega en la próxima etapa. Mientras tanto puedes pedir este plato por WhatsApp.
-            </p>
-            {whatsapp && product.isAvailable && (
-              <ExternalButtonLink href={whatsapp} size="lg">
-                Pedir por WhatsApp
-              </ExternalButtonLink>
-            )}
-          </div>
+          {ordering.ordersEnabled && product.isAvailable ? (
+            <AddToCart productId={product.id} productName={product.name} />
+          ) : (
+            <div className="flex flex-col gap-3 rounded-card bg-surface p-4 ring-1 ring-line">
+              <p className="text-sm text-fg-muted">
+                {product.isAvailable
+                  ? "Los pedidos en línea no están activos en este momento. Puedes pedir este plato por WhatsApp."
+                  : "Este plato está agotado hoy."}
+              </p>
+              {whatsapp && product.isAvailable && (
+                <ExternalButtonLink href={whatsapp} size="lg">
+                  Pedir por WhatsApp
+                </ExternalButtonLink>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Container>

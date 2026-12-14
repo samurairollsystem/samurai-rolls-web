@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Home, ShoppingBag, Soup, Tag, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { isActivePath } from "@/lib/paths";
 import { cn } from "@/lib/cn";
+import { useCartCount } from "@/lib/cart/store";
 
 /** Barra inferior en móvil: todas las secciones al alcance del pulgar. */
 const items: { href: string; label: string; icon: LucideIcon }[] = [
@@ -17,6 +18,7 @@ const items: { href: string; label: string; icon: LucideIcon }[] = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const count = useCartCount();
   return (
     <nav
       aria-label="Navegación móvil"
@@ -36,7 +38,14 @@ export function BottomNav() {
                 )}
               >
                 {active && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
-                <Icon className="size-5" aria-hidden strokeWidth={active ? 2.4 : 1.8} />
+                <span className="relative">
+                  <Icon className="size-5" aria-hidden strokeWidth={active ? 2.4 : 1.8} />
+                  {href === "/carrito" && count > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 text-on-primary tabular-nums">
+                      {count}
+                    </span>
+                  )}
+                </span>
                 {label}
               </Link>
             </li>

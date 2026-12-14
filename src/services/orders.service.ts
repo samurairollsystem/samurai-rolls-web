@@ -11,6 +11,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { Json } from "@/types/database";
+import type { OrderStatus, PaymentMethodKind, PaymentStatus } from "@/types/ordering";
 
 export const checkoutSchema = z.object({
   clientRequestId: z.uuid(),
@@ -61,7 +62,7 @@ export type ServiceResult<T> = { ok: true; data: T } | { ok: false; error: strin
 function dbError(error: { message?: string; code?: string } | null, fallback: string): string {
   if (!error) return fallback;
   // P0001/22023 = validaciones escritas para el cliente; el resto, mensaje genérico
-  return error.code === "P0001" || error.code === "22023" ? (error.message ?? fallback) : fallback;
+  return ["P0001", "P0002", "22023"].includes(error.code ?? "") ? (error.message ?? fallback) : fallback;
 }
 
 export async function placeOrder(input: CheckoutInput): Promise<ServiceResult<PlacedOrder>> {
@@ -81,7 +82,15 @@ export async function placeOrder(input: CheckoutInput): Promise<ServiceResult<Pl
     items: d.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, option_ids: i.optionIds, notes: i.notes })),
   } satisfies Json;
 
-  const { data, error } = await createSupabaseAdminClient().rpc("create_order", { p_order: payload });
+  let client;
+  try {
+    client = createSupabaseAdminClient();
+  } catch (e) {
+    console.error("[pedidos]", e instanceof Error ? e.message : e);
+    return { ok: false, error: "La tienda no puede registrar pedidos en este momento. Escríbenos por WhatsApp." };
+  }
+  const { data, error } = await client.rpc("create_order", { p_order: payload });
+  if (error) console.error("[pedidos] create_order:", error.code, error.message);
   if (error || !data) return { ok: false, error: dbError(error, "No se pudo registrar el pedido. Inténtalo de nuevo.") };
 
   const r = data as Record<string, unknown>;
@@ -99,26 +108,81 @@ export async function placeOrder(input: CheckoutInput): Promise<ServiceResult<Pl
   };
 }
 
+export type GuestOrder = {
+  orderNumber: string;
+  status: OrderStatus;
+  fulfillment: "delivery" | "pickup";
+  currency: "USD" | "VES";
+  subtotalCents: number;
+  discountCents: number;
+  deliveryFeeCents: number;
+  deliveryFeePending: boolean;
+  totalCents: number;
+  createdAt: string;
+  items: { name: string; quantity: number; lineTotalCents: number }[];
+  paymentStatus: PaymentStatus | null;
+};
+
+export type PaymentInstructions = {
+  methodName: string;
+  kind: PaymentMethodKind;
+  instructions: string;
+  details: Record<string, unknown>;
+  totalCents: number;
+  currency: "USD" | "VES";
+  deliveryFeePending: boolean;
+};
+
+const isToken = (t: string) => z.uuid().safeParse(t).success;
+const isOrderNumber = (n: string) => /^SR-\d{6,}$/.test(n);
+
 /** Estado del pedido para el cliente invitado (número + token secreto). */
-export async function getGuestOrder(orderNumber: string, token: string) {
+export async function getGuestOrder(orderNumber: string, token: string): Promise<GuestOrder | null> {
   const supabase = createSupabasePublicClient();
-  if (!supabase || !z.uuid().safeParse(token).success) return null;
-  const { data } = await supabase.rpc("get_order_status", { p_order_number: orderNumber, p_token: token });
-  return data ?? null;
+  if (!supabase || !isToken(token) || !isOrderNumber(orderNumber)) return null;
+  const { data, error } = await supabase.rpc("get_order_status", { p_order_number: orderNumber, p_token: token });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
+  const r = data as Record<string, unknown>;
+  const items = Array.isArray(r.items) ? (r.items as Record<string, unknown>[]) : [];
+  return {
+    orderNumber: String(r.order_number),
+    status: r.status as OrderStatus,
+    fulfillment: r.fulfillment as "delivery" | "pickup",
+    currency: r.currency as "USD" | "VES",
+    subtotalCents: Number(r.subtotal_cents),
+    discountCents: Number(r.discount_cents),
+    deliveryFeeCents: Number(r.delivery_fee_cents),
+    deliveryFeePending: Boolean(r.delivery_fee_pending),
+    totalCents: Number(r.total_cents),
+    createdAt: String(r.created_at),
+    items: items.map((i) => ({ name: String(i.name), quantity: Number(i.quantity), lineTotalCents: Number(i.line_total_cents) })),
+    paymentStatus: (r.payment_status as PaymentStatus | null) ?? null,
+  };
 }
 
 /** Datos para pagar SU pedido (solo mientras está pendiente de pago). */
-export async function getPaymentInstructions(orderNumber: string, token: string) {
+export async function getPaymentInstructions(orderNumber: string, token: string): Promise<PaymentInstructions | null> {
   const supabase = createSupabasePublicClient();
-  if (!supabase || !z.uuid().safeParse(token).success) return null;
-  const { data } = await supabase.rpc("get_order_payment_instructions", { p_order_number: orderNumber, p_token: token });
-  return data ?? null;
+  if (!supabase || !isToken(token) || !isOrderNumber(orderNumber)) return null;
+  const { data, error } = await supabase.rpc("get_order_payment_instructions", { p_order_number: orderNumber, p_token: token });
+  if (error || !data || typeof data !== "object" || Array.isArray(data)) return null;
+  const r = data as Record<string, unknown>;
+  return {
+    methodName: String(r.method ?? ""),
+    kind: r.kind as PaymentMethodKind,
+    instructions: String(r.instructions ?? ""),
+    details: r.details && typeof r.details === "object" && !Array.isArray(r.details) ? (r.details as Record<string, unknown>) : {},
+    totalCents: Number(r.total_cents),
+    currency: r.currency as "USD" | "VES",
+    deliveryFeePending: Boolean(r.delivery_fee_pending),
+  };
 }
 
 /** Botón «Ya pagué»: registra la referencia. NO aprueba nada. */
 export async function reportPayment(orderNumber: string, token: string, reference: string): Promise<ServiceResult<null>> {
   const supabase = createSupabasePublicClient();
   if (!supabase) return { ok: false, error: "Supabase no está configurado." };
+  if (!isToken(token) || !isOrderNumber(orderNumber)) return { ok: false, error: "Pedido no válido." };
   const { error } = await supabase.rpc("report_payment", {
     p_order_number: orderNumber,
     p_token: token,

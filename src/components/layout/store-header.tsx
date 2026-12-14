@@ -10,6 +10,7 @@ import { storeNav } from "@/config/navigation";
 import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
 import { isActivePath } from "@/lib/paths";
 import { cn } from "@/lib/cn";
+import { useCartCount } from "@/lib/cart/store";
 import type { Category } from "@/types/catalog";
 import type { SiteSettings } from "@/types/site";
 
@@ -72,11 +73,11 @@ export function StoreHeader({ settings, categories }: Props) {
         <div className="flex items-center gap-2">
           <Link
             href="/carrito"
-            aria-label="Carrito"
             className="inline-flex h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-bold text-on-primary hover:bg-primary-hover sm:px-4"
           >
             <ShoppingBag className="size-5" aria-hidden />
-            <span className="hidden sm:inline">Carrito</span>
+            <span className="sr-only sm:not-sr-only">Carrito</span>
+            <CartCount />
           </Link>
           <button
             type="button"
@@ -162,5 +163,16 @@ export function StoreHeader({ settings, categories }: Props) {
         document.body,
       )}
     </header>
+  );
+}
+
+function CartCount() {
+  const count = useCartCount();
+  if (count === 0) return null;
+  return (
+    <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold tabular-nums text-on-gold">
+      {count}
+      <span className="sr-only"> platos</span>
+    </span>
   );
 }

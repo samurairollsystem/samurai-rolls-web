@@ -8,6 +8,8 @@ export const CACHE_TAGS = {
   catalog: "catalog",
   promotions: "promotions",
   banners: "banners",
+  /** Ajustes de venta: pedidos activos, monedas, entrega, métodos de pago y zonas */
+  ordering: "ordering",
 } as const;
 
 /** Todo lo que puede mostrar una imagen: se usa al sustituir o borrar media. */
