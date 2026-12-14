@@ -3,21 +3,22 @@
 
 @layer base {
   html {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--color-bg);
+    color: var(--color-fg);
     font-family: var(--font-sans);
+    color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-gold);
     outline-offset: 2px;
     border-radius: 4px;
   }
 
   ::selection {
-    background-color: var(--color-accent-soft);
-    color: var(--color-ink);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -27,5 +28,36 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /* Titular de marca: condensado, en mayúsculas, interlineado apretado */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+  }
+
+  /* Campo de formulario base */
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border-radius: var(--radius-control);
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-line-strong);
+    padding: 0.5rem 0.75rem;
+    color: var(--color-fg);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--color-fg-subtle);
+  }
+  .field:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 0;
+    border-color: transparent;
   }
 }

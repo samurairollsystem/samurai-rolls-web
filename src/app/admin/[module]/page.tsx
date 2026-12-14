@@ -3,35 +3,32 @@ import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { PendingFeature } from "@/components/ui/pending-feature";
 import { adminModules, getAdminModule } from "@/config/navigation";
+import { requireStaff } from "@/lib/auth";
 import { ROLE_LABELS } from "@/types/auth";
 
 /**
- * Ruta comodín para módulos aún no construidos.
- * Cuando un módulo se implemente, se crea su carpeta propia
- * (p. ej. src/app/admin/pedidos/page.tsx), que tiene prioridad
- * sobre esta ruta dinámica, y se marca status: "ready" en la config.
+ * Ruta comodín para módulos aún no construidos. Los módulos listos
+ * tienen su propia carpeta (p. ej. admin/biblioteca), que tiene prioridad.
  */
 export async function generateStaticParams() {
-  return adminModules.map((m) => ({ module: m.slug }));
+  return adminModules.filter((m) => m.status === "planned").map((m) => ({ module: m.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/admin/[module]">): Promise<Metadata> {
-  const { module: slug } = await params;
-  return { title: getAdminModule(slug)?.label ?? "Módulo" };
-}
+export const metadata: Metadata = { title: "Módulo en construcción" };
 
 export default async function AdminModulePage({ params }: PageProps<"/admin/[module]">) {
   const { module: slug } = await params;
   const mod = getAdminModule(slug);
-  if (!mod) notFound();
+  if (!mod || mod.status === "ready") notFound();
+  await requireStaff(mod.roles);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="font-display text-4xl font-medium text-ink">{mod.label}</h1>
-      <PendingFeature title="Módulo en construcción" action={<ButtonLink href="/admin" variant="secondary">Volver al dashboard</ButtonLink>}>
+      <h1 className="display text-6xl">{mod.label}</h1>
+      <PendingFeature title={`Llega en la etapa ${mod.stage}`} action={<ButtonLink href="/admin" variant="secondary">Volver al dashboard</ButtonLink>}>
         <p>{mod.description}</p>
         <p className="mt-3">
-          Acceso previsto: <strong className="text-ink">{mod.roles.map((r) => ROLE_LABELS[r]).join(", ")}</strong>.
+          Acceso previsto: <strong className="text-fg">{mod.roles.map((r) => ROLE_LABELS[r]).join(", ")}</strong>.
         </p>
       </PendingFeature>
     </div>

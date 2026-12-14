@@ -46,7 +46,7 @@ docs/                       Esta documentación
 | Decisión | Motivo |
 | --- | --- |
 | **Cache Components + Partial Prefetching** (por defecto en Next 16.5) | El catálogo se prerenderiza; lo dinámico (sesión, carrito) se transmite después. Las rutas con parámetros usan `generateStaticParams`. `dynamicParams` no es compatible y no se usa. |
-| **Fuentes autoalojadas** (`next/font/local`) | La compilación no depende de Google Fonts y no hay petición a terceros en producción. |
+| **Fuentes autoalojadas**: Big Shoulders Display (titulares) y Manrope (lectura) | La compilación no depende de Google Fonts y no hay petición a terceros en producción. |
 | **Montos en centavos enteros** (`Money.usdCents`, `vesCents`) | Evita errores de coma flotante en totales y conversiones. |
 | **Precios en ambas monedas por producto** | El negocio fija precios en Bs. por separado; la tasa es solo de referencia. Cada pedido guardará moneda, precios y tasa usados. |
 | **Tokens en `@theme` de Tailwind 4** | Una sola fuente para colores: generan clases (`bg-brand`) y variables CSS. |
@@ -64,17 +64,22 @@ docs/                       Esta documentación
 
 ## 5. Plan por fases
 
-| Fase | Contenido | Estado |
+| Etapa | Contenido | Estado |
 | --- | --- | --- |
-| 1 | Estructura, Next.js + TS, Tailwind, sistema visual, navegación | ✅ Lista para revisión |
-| 2 | Base de datos: esquema, migraciones, RLS, tipos generados, semillas demo | Pendiente |
-| 3 | Autenticación del personal y roles (proxy.ts, guardas en servidor) | Pendiente |
-| 4 | Catálogo dinámico desde Supabase + CRUD de productos, categorías y banners | Pendiente |
-| 5 | Carrito, checkout, monedas, delivery/retiro, instrucciones de pago, WhatsApp | Pendiente |
-| 6 | Verificación de pagos y gestión de pedidos (transacciones, historial) | Pendiente |
-| 7 | Servicio local de impresión (cola, reintentos, control de duplicados, 80 mm) | Pendiente |
-| 8 | Delivery, repartidores y liquidaciones | Pendiente |
-| 9 | Clientes, gastos, reportes y configuración | Pendiente |
+| Fase 1 | Estructura, Next.js + TS, Tailwind, sistema visual inicial, navegación | ✅ |
+| Etapa 1 | Rediseño de marca (negro/rojo/dorado), tienda pública, búsqueda en el menú, migraciones + RLS + Storage, login del personal, Biblioteca multimedia, Marca y contacto | ✅ Lista para revisión |
+| Base de datos central | Esquema completo (migraciones 0500–0900): roles múltiples, clientes, pedidos, pagos, delivery, liquidaciones, gastos, impresión; RLS; funciones transaccionales; tipos TS; `/setup` | ✅ Lista para revisión — sin aplicar |
+| Etapa 2 | Carrito, checkout (USD/VES, delivery/retiro, Pago Móvil/transferencia/Binance, «Ya pagué» por WhatsApp), pedidos, verificación de pagos, panel de productos, categorías, combos, promociones y banners | Pendiente |
+| Etapa 3 | Impresión, repartidores, liquidaciones, clientes, gastos, reportes, gestión de usuarios | Pendiente |
+
+## 5.1 Biblioteca multimedia
+
+- **Modelo:** cada imagen es una fila de `media_assets` con un `id` estable. Productos, categorías, promociones, banners y la marca guardan ese `id`, nunca una URL.
+- **Subida:** el navegador pide una URL firmada (Server Action, solo admin) → sube el archivo **directo** a Storage, con barra de progreso → el servidor verifica en Storage el tamaño y el tipo **reales** y registra la fila. El archivo no pasa por Vercel, así que el límite de 4,5 MB de sus funciones no aplica.
+- **Rutas únicas:** `carpeta/año/uuid.ext`. No hay colisiones y se pueden cachear un año.
+- **Sustituir:** se sube un archivo nuevo y la **misma fila** pasa a apuntar a él. Después se borra el archivo viejo. Todo lo que usaba la imagen cambia a la vez, y `updateTag()` refresca la tienda sin volver a publicar.
+- **Eliminar:** las claves foráneas `ON DELETE RESTRICT` impiden borrar una imagen en uso. El panel muestra dónde se usa (vista `media_usage`).
+- **Seguridad:** el bucket `media` es de lectura pública. Solo el rol `admin` puede subir, reemplazar o borrar, y solo en las 5 carpetas permitidas. El bucket rechaza tipos que no sean JPG, PNG, WebP o AVIF y archivos de más de 5 MB.
 
 ## 6. Servicio de impresión (diseño previsto)
 

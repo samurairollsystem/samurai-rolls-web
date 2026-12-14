@@ -1,18 +1,15 @@
 /**
- * DATOS DE DEMOSTRACIÓN
+ * DATOS DE DEMOSTRACIÓN — solo mientras Supabase no esté conectado.
  * ---------------------------------------------------------------
- * Contenido ficticio para maquetar la tienda. No representa precios
- * ni productos reales y nunca debe usarse para registrar ventas.
- * Se reemplazará por las tablas `categories`, `products` y
- * `promotions` de Supabase en la fase de Catálogo.
+ * Contenido ficticio, sin fotografías. Nunca se usa para registrar
+ * ventas. Con Supabase conectado, el catálogo sale de la base de datos.
  */
-import { currencyConfig } from "@/config/currency";
 import type { Category, Money, Product, Promotion } from "@/types/catalog";
 
-/** Genera un precio demo en ambas monedas a partir de USD. */
+const DEMO_RATE = 250; // Bs. por USD, ficticio
 const demoPrice = (usd: number): Money => ({
   usdCents: Math.round(usd * 100),
-  vesCents: Math.round(usd * currencyConfig.demoReferenceRate * 100),
+  vesCents: Math.round(usd * DEMO_RATE * 100),
 });
 
 export const demoCategories: Category[] = [
@@ -24,80 +21,55 @@ export const demoCategories: Category[] = [
   { id: "cat-bebidas", slug: "bebidas", name: "Bebidas", description: "Frías y calientes.", sortOrder: 6 },
 ];
 
+type DemoInput = Omit<Product, "images" | "isAvailable" | "isFeatured" | "tags" | "ingredients"> &
+  Partial<Pick<Product, "isAvailable" | "isFeatured" | "tags" | "ingredients">>;
+
+const p = (input: DemoInput): Product => ({
+  images: [],
+  ingredients: [],
+  tags: [],
+  isAvailable: true,
+  isFeatured: false,
+  ...input,
+});
+
 export const demoProducts: Product[] = [
-  {
-    id: "p-acevichado", slug: "acevichado-roll", categoryId: "cat-rolls", kind: "item",
-    name: "Acevichado roll", description: "Langostino empanizado y aguacate, cubierto de pescado blanco con salsa acevichada.",
-    pieces: 10, price: demoPrice(11), tags: ["Picante suave"], isAvailable: true, isFeatured: true,
-  },
-  {
-    id: "p-philadelphia", slug: "philadelphia-roll", categoryId: "cat-rolls", kind: "item",
-    name: "Philadelphia roll", description: "Salmón, queso crema y cebollín, envuelto en ajonjolí tostado.",
-    pieces: 10, price: demoPrice(9.5), tags: [], isAvailable: true, isFeatured: true,
-  },
-  {
-    id: "p-dragon", slug: "dragon-roll", categoryId: "cat-rolls", kind: "item",
-    name: "Dragon roll", description: "Anguila glaseada y pepino, cubierto de láminas de aguacate y salsa unagi.",
-    pieces: 10, price: demoPrice(13), tags: [], isAvailable: true, isFeatured: false,
-  },
-  {
-    id: "p-ebi-furai", slug: "ebi-furai-roll", categoryId: "cat-tempura", kind: "item",
-    name: "Ebi furai roll", description: "Langostino tempura, queso crema y plátano maduro, frito en panko.",
-    pieces: 10, price: demoPrice(10), compareAtPrice: demoPrice(12), tags: ["Promo"], isAvailable: true, isFeatured: true,
-  },
-  {
-    id: "p-hot-salmon", slug: "hot-salmon-roll", categoryId: "cat-tempura", kind: "item",
-    name: "Hot salmon roll", description: "Salmón y queso crema en tempura, con salsa de anguila y togarashi.",
-    pieces: 10, price: demoPrice(10.5), tags: [], isAvailable: false, isFeatured: false,
-  },
-  {
-    id: "p-sashimi-mix", slug: "sashimi-mixto", categoryId: "cat-sashimi", kind: "item",
-    name: "Sashimi mixto", description: "Doce cortes de salmón, atún y pescado blanco del día.",
-    pieces: 12, price: demoPrice(16), tags: [], isAvailable: true, isFeatured: false,
-  },
-  {
-    id: "p-nigiri-salmon", slug: "nigiri-salmon", categoryId: "cat-sashimi", kind: "item",
-    name: "Nigiri de salmón", description: "Dos piezas de salmón sobre arroz avinagrado.",
-    pieces: 2, price: demoPrice(4.5), tags: [], isAvailable: true, isFeatured: false,
-  },
-  {
-    id: "p-combo-duo", slug: "combo-duo", categoryId: "cat-combos", kind: "combo",
-    name: "Combo dúo", description: "Dos rolls a elección de la casa y una entrada para compartir entre dos.",
-    pieces: 24, price: demoPrice(22), compareAtPrice: demoPrice(26), tags: ["Promo"], isAvailable: true, isFeatured: true,
-    includes: [{ productId: "p-philadelphia", quantity: 1 }, { productId: "p-acevichado", quantity: 1 }, { productId: "p-gyozas", quantity: 1 }],
-  },
-  {
-    id: "p-combo-familiar", slug: "combo-familiar", categoryId: "cat-combos", kind: "combo",
-    name: "Combo familiar", description: "Cuatro rolls, sashimi mixto y dos bebidas. Para cuatro personas.",
-    pieces: 52, price: demoPrice(48), tags: [], isAvailable: true, isFeatured: false,
-    includes: [{ productId: "p-sashimi-mix", quantity: 1 }, { productId: "p-dragon", quantity: 2 }, { productId: "p-philadelphia", quantity: 2 }],
-  },
-  {
-    id: "p-gyozas", slug: "gyozas", categoryId: "cat-entradas", kind: "item",
-    name: "Gyozas de cerdo", description: "Seis empanadillas a la plancha con salsa ponzu.",
-    pieces: 6, price: demoPrice(6), tags: [], isAvailable: true, isFeatured: false,
-  },
-  {
-    id: "p-edamame", slug: "edamame", categoryId: "cat-entradas", kind: "item",
-    name: "Edamame", description: "Vainas de soya al vapor con sal marina.",
-    price: demoPrice(4), tags: ["Vegetariano"], isAvailable: true, isFeatured: false,
-  },
-  {
-    id: "p-te-verde", slug: "te-verde-frio", categoryId: "cat-bebidas", kind: "item",
-    name: "Té verde frío", description: "Infusión de té verde, 500 ml.",
-    price: demoPrice(2.5), tags: [], isAvailable: true, isFeatured: false,
-  },
+  p({ id: "p-acevichado", slug: "acevichado-roll", categoryId: "cat-rolls", kind: "item", name: "Acevichado roll",
+    description: "Producto de demostración.", ingredients: ["langostino empanizado", "aguacate", "pescado blanco", "salsa acevichada"],
+    pieces: 10, price: demoPrice(11), tags: ["Popular"], isFeatured: true }),
+  p({ id: "p-philadelphia", slug: "philadelphia-roll", categoryId: "cat-rolls", kind: "item", name: "Philadelphia roll",
+    description: "Producto de demostración.", ingredients: ["salmón", "queso crema", "cebollín", "ajonjolí"],
+    pieces: 10, price: demoPrice(9.5), isFeatured: true }),
+  p({ id: "p-dragon", slug: "dragon-roll", categoryId: "cat-rolls", kind: "item", name: "Dragon roll",
+    description: "Producto de demostración.", ingredients: ["anguila", "pepino", "aguacate", "salsa unagi"],
+    pieces: 10, price: demoPrice(13) }),
+  p({ id: "p-ebi-furai", slug: "ebi-furai-roll", categoryId: "cat-tempura", kind: "item", name: "Ebi furai roll",
+    description: "Producto de demostración.", ingredients: ["langostino tempura", "queso crema", "plátano maduro", "panko"],
+    pieces: 10, price: demoPrice(10), compareAtPrice: demoPrice(12), tags: ["Promo"], isFeatured: true }),
+  p({ id: "p-hot-salmon", slug: "hot-salmon-roll", categoryId: "cat-tempura", kind: "item", name: "Hot salmon roll",
+    description: "Producto de demostración.", ingredients: ["salmón", "queso crema", "salsa de anguila", "togarashi"],
+    pieces: 10, price: demoPrice(10.5), isAvailable: false }),
+  p({ id: "p-sashimi-mix", slug: "sashimi-mixto", categoryId: "cat-sashimi", kind: "item", name: "Sashimi mixto",
+    description: "Producto de demostración.", ingredients: ["salmón", "atún", "pescado blanco"], pieces: 12, price: demoPrice(16) }),
+  p({ id: "p-nigiri-salmon", slug: "nigiri-salmon", categoryId: "cat-sashimi", kind: "item", name: "Nigiri de salmón",
+    description: "Producto de demostración.", ingredients: ["salmón", "arroz"], pieces: 2, price: demoPrice(4.5) }),
+  p({ id: "p-combo-duo", slug: "combo-duo", categoryId: "cat-combos", kind: "combo", name: "Combo dúo",
+    description: "Producto de demostración.", pieces: 24, price: demoPrice(22), compareAtPrice: demoPrice(26), tags: ["Promo"], isFeatured: true,
+    includes: [{ productId: "p-philadelphia", quantity: 1 }, { productId: "p-acevichado", quantity: 1 }, { productId: "p-gyozas", quantity: 1 }] }),
+  p({ id: "p-combo-familiar", slug: "combo-familiar", categoryId: "cat-combos", kind: "combo", name: "Combo familiar",
+    description: "Producto de demostración.", pieces: 52, price: demoPrice(48),
+    includes: [{ productId: "p-sashimi-mix", quantity: 1 }, { productId: "p-dragon", quantity: 2 }, { productId: "p-philadelphia", quantity: 2 }] }),
+  p({ id: "p-gyozas", slug: "gyozas", categoryId: "cat-entradas", kind: "item", name: "Gyozas",
+    description: "Producto de demostración.", ingredients: ["cerdo", "salsa ponzu"], pieces: 6, price: demoPrice(6) }),
+  p({ id: "p-edamame", slug: "edamame", categoryId: "cat-entradas", kind: "item", name: "Edamame",
+    description: "Producto de demostración.", ingredients: ["soya", "sal marina"], price: demoPrice(4), tags: ["Vegetariano"] }),
+  p({ id: "p-te-verde", slug: "te-verde-frio", categoryId: "cat-bebidas", kind: "item", name: "Té verde frío",
+    description: "Producto de demostración.", price: demoPrice(2.5) }),
 ];
 
 export const demoPromotions: Promotion[] = [
-  {
-    id: "promo-martes", slug: "martes-de-tempura", title: "Martes de tempura",
-    description: "Los rolls tempura seleccionados con precio especial todos los martes.",
-    productIds: ["p-ebi-furai"], startsAt: "2026-01-01", endsAt: "2027-12-31",
-  },
-  {
-    id: "promo-duo", slug: "combo-duo", title: "Combo dúo a precio de lanzamiento",
-    description: "Dos rolls y gyozas para compartir, por tiempo limitado.",
-    productIds: ["p-combo-duo"], startsAt: "2026-01-01", endsAt: "2027-12-31",
-  },
+  { id: "promo-martes", slug: "martes-de-tempura", title: "Martes de tempura",
+    description: "Promoción de demostración.", productIds: ["p-ebi-furai"] },
+  { id: "promo-duo", slug: "combo-duo", title: "Combo dúo",
+    description: "Promoción de demostración.", productIds: ["p-combo-duo"] },
 ];

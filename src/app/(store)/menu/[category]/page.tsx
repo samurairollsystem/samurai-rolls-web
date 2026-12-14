@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/page-header";
 import { CategoryRail } from "@/components/store/category-rail";
-import { ProductCard } from "@/components/store/product-card";
+import { MenuBrowser } from "@/components/store/menu-browser";
 import { getCategoryBySlug, listCategories, listProducts } from "@/services/catalog.service";
 
-/** Prerender de categorías conocidas (requisito de Cache Components para usar params sin Suspense). */
+/** Prerender de categorías conocidas (Cache Components exige params conocidos o Suspense). */
 export async function generateStaticParams() {
   const categories = await listCategories();
-  return categories.map((c) => ({ category: c.slug }));
+  return categories.length ? categories.map((c) => ({ category: c.slug })) : [{ category: "rolls" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/menu/[category]">): Promise<Metadata> {
@@ -30,13 +30,9 @@ export default async function CategoryPage({ params }: PageProps<"/menu/[categor
         <CategoryRail categories={categories} activeSlug={cat.slug} />
       </PageHeader>
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        <MenuBrowser categories={[cat]} products={products} />
       ) : (
-        <p className="text-ink-soft">Esta categoría todavía no tiene platos. Revisa las demás secciones del menú.</p>
+        <p className="text-fg-muted">Esta categoría todavía no tiene platos. Revisa las demás secciones del menú.</p>
       )}
     </Container>
   );

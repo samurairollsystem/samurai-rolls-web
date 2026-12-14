@@ -2,54 +2,57 @@
  * SAMURAI ROLLS — Tokens visuales
  * ---------------------------------------------------------------
  * Única fuente de verdad para colores, tipografía, radios y sombras.
- * Para cambiar la identidad visual del restaurante, edita SOLO este
- * archivo (y las fuentes en src/config/fonts.ts). Los componentes
- * consumen estos tokens vía clases de Tailwind (bg-brand, text-ink…),
- * nunca valores hexadecimales sueltos.
+ * Los componentes usan los nombres semánticos (bg-surface, text-fg,
+ * bg-primary…), nunca hexadecimales sueltos.
  *
- * Paleta provisional:
- *   ink     #141821  texto principal
- *   paper   #F5F6F3  fondo (papel de arroz frío)
- *   brand   #23305A  índigo ai-zome (acciones primarias)
- *   accent  #E59A9A  rosa gari (destacados, promociones)
- *   wasabi  #7E9450  éxito / disponible
+ * Paleta de marca (aproximada; ajustar con el logotipo original):
+ *   carbón   #0C0D0D  fondo
+ *   negro 2  #171717  superficies
+ *   gris     #26282B  superficies elevadas
+ *   rojo     #BD060B  acciones y promociones
+ *   dorado   #C7A45A  detalles distintivos
+ *   blanco   #F3F0E8  texto
+ *   gris cl. #A6A6A6  descripciones
  */
 
 @theme {
-  /* Superficies y texto */
-  --color-paper: #f5f6f3;
-  --color-surface: #ffffff;
-  --color-ink: #141821;
-  --color-ink-soft: #4a5163;
-  --color-ink-muted: #7c8293;
-  --color-line: #dfe2e6;
+  /* Superficies */
+  --color-bg: #0c0d0d;
+  --color-surface: #171717;
+  --color-surface-2: #26282b;
+  --color-line: #2f3236;
+  --color-line-strong: #45494e;
+
+  /* Texto */
+  --color-fg: #f3f0e8;
+  --color-fg-muted: #a6a6a6;
+  --color-fg-subtle: #7d8085;
 
   /* Marca */
-  --color-brand: #23305a;
-  --color-brand-strong: #19234a;
-  --color-brand-soft: #e6e9f2;
-  --color-on-brand: #f5f6f3;
-
-  --color-accent: #e59a9a;
-  --color-accent-soft: #f8e4e2;
-  --color-on-accent: #3b1717;
+  --color-primary: #bd060b;
+  --color-primary-hover: #d40a10;
+  --color-primary-text: #ff5a5f; /* rojo legible para texto pequeño sobre negro (AA) */
+  --color-on-primary: #f3f0e8;
+  --color-gold: #c7a45a;
+  --color-gold-soft: #c7a45a26;
+  --color-on-gold: #0c0d0d;
 
   /* Estados */
-  --color-success: #7e9450;
-  --color-success-soft: #edf1e3;
-  --color-warning: #c08a2e;
-  --color-warning-soft: #f7eedb;
-  --color-danger: #b23b3b;
-  --color-danger-soft: #f6e1e1;
+  --color-success: #7fb77e;
+  --color-success-soft: #7fb77e1f;
+  --color-warning: #e0b04f;
+  --color-warning-soft: #e0b04f1f;
+  --color-danger: #ff5a5f;
+  --color-danger-soft: #ff5a5f1f;
 
-  /* Tipografía (variables inyectadas por next/font en el <html>) */
-  --font-display: var(--font-brand-display), ui-serif, Georgia, serif;
+  /* Tipografía (variables inyectadas por next/font en <html>) */
+  --font-display: var(--font-brand-display), "Arial Narrow", ui-sans-serif, sans-serif;
   --font-sans: var(--font-brand-sans), ui-sans-serif, system-ui, sans-serif;
 
   /* Radios con jerarquía: controles < tarjetas < paneles */
-  --radius-control: 0.625rem;
-  --radius-card: 1rem;
-  --radius-panel: 1.5rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-panel: 1.25rem;
 
-  --shadow-lift: 0 1px 2px rgb(20 24 33 / 0.06), 0 8px 24px -12px rgb(35 48 90 / 0.25);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -20px rgb(0 0 0 / 0.9);
 }

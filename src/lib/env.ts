@@ -33,3 +33,27 @@ export function requirePublicEnv(): PublicEnv {
   }
   return env;
 }
+
+/**
+ * Variables SOLO de servidor. Nunca llevan prefijo NEXT_PUBLIC_, así
+ * Next.js no las incluye en el código del navegador.
+ */
+const serverSchema = z.object({
+  SUPABASE_SECRET_KEY: z
+    .string()
+    .refine((v) => v.startsWith("sb_secret_") || v.startsWith("eyJ"), "No parece una clave secreta de Supabase.")
+    .optional(),
+  /** Token de un solo uso para crear el primer administrador en /setup */
+  SETUP_TOKEN: z.string().min(24, "SETUP_TOKEN debe tener al menos 24 caracteres.").optional(),
+});
+
+export type ServerEnv = z.infer<typeof serverSchema>;
+
+export function getServerEnv(): ServerEnv | null {
+  if (typeof window !== "undefined") throw new Error("getServerEnv() solo se usa en el servidor.");
+  const parsed = serverSchema.safeParse({
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || undefined,
+    SETUP_TOKEN: process.env.SETUP_TOKEN || undefined,
+  });
+  return parsed.success ? parsed.data : null;
+}

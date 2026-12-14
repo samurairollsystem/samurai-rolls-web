@@ -1,0 +1,143 @@
+# Base de datos — Samurai Rolls
+
+PostgreSQL en Supabase. Todo el esquema vive en `supabase/migrations/` (nueve migraciones incrementales, sin operaciones destructivas). Los tipos TypeScript se generan desde ahí: `npm run gen:types` → `src/types/database.ts`.
+
+> **Regla:** toda la información comercial (productos, precios, métodos de pago, datos bancarios, tasas, horarios, zonas, personal) se carga **desde el panel**. Las migraciones solo crean estructura. La única fila que crean es la configuración inicial de la tienda, que nace **con pedidos desactivados** (`orders_enabled = false`).
+
+## 1. Relaciones
+
+```mermaid
+erDiagram
+  auth_users ||--|| profiles : "perfil"
+  profiles ||--o{ user_roles : "roles"
+  profiles |o--o| drivers : "cuenta del repartidor"
+
+  categories ||--o{ products : ""
+  products ||--o{ product_images : ""
+  media_assets ||--o{ product_images : ""
+  products ||--o{ product_option_groups : ""
+  product_option_groups ||--o{ product_options : ""
+  products ||--o{ combo_components : "combo"
+  promotions ||--o{ promotion_products : ""
+  products ||--o{ promotion_products : ""
+  media_assets ||--o{ banners : ""
+  media_assets |o--o{ store_settings : "logo, favicon, portada"
+
+  customers ||--o{ customer_addresses : ""
+  delivery_zones |o--o{ customer_addresses : ""
+  customers ||--o{ orders : ""
+  payment_methods ||--o| payment_method_details : "datos privados"
+  payment_methods |o--o{ orders : ""
+  orders ||--|{ order_items : "instantánea"
+  orders ||--o{ order_events : "historial"
+  orders ||--o{ payments : ""
+  orders ||--o| deliveries : ""
+  drivers |o--o{ deliveries : ""
+  orders ||--o{ print_jobs : ""
+  drivers ||--o{ driver_settlements : ""
+  driver_settlements ||--|{ driver_settlement_items : ""
+  deliveries ||--o| driver_settlement_items : "se liquida una vez"
+```
+
+## 2. Tablas
+
+| Módulo | Tablas |
+| --- | --- |
+| Usuarios y personal | `profiles`, `user_roles` (roles `admin`, `cashier`, `kitchen`, `driver`; un usuario puede tener varios) |
+| Clientes | `customers` (identificados por teléfono, sin cuenta obligatoria), `customer_addresses` |
+| Catálogo | `categories`, `products`, `product_images`, `product_option_groups`, `product_options`, `combo_components` |
+| Multimedia | `media_assets` + vista `media_usage` |
+| Contenido | `banners`, `promotions`, `promotion_products` |
+| Configuración | `store_settings` (fila única), `payment_methods`, `payment_method_details`, `exchange_rates` |
+| Delivery | `delivery_zones`, `drivers`, `deliveries` |
+| Pedidos | `orders`, `order_items`, `order_events` |
+| Pagos | `payments` |
+| Finanzas | `driver_settlements`, `driver_settlement_items`, `expenses` |
+| Impresión | `print_jobs` |
+| Sistema | `audit_log` (todo cambio en tablas clave; nadie lo puede borrar) |
+| Archivada | `staff_profiles_legacy` (modelo anterior; conservada, sin acceso desde la API) |
+
+### Decisiones de diseño
+- **Montos en centavos enteros** (`bigint`): sin errores de redondeo.
+- **Precios independientes por moneda.** `price_usd_cents` y `price_ves_cents` son opcionales, pero cada plato necesita al menos uno. Comprar en una moneda exige precio en esa moneda. La única excepción es `store_settings.ves_price_policy = 'convert_from_usd'`, y por defecto está en `manual_only`.
+- **Instantánea histórica.** Cada pedido copia nombre y precio de cada plato, las opciones elegidas, la moneda y la tasa vigente. Cambiar el catálogo después no altera pedidos pasados.
+- **Delivery cobrado ≠ pago al repartidor.** `deliveries.fee_charged_cents` guarda lo que pagó el cliente y `deliveries.driver_pay_cents` lo que se paga al repartidor. Son columnas separadas y pueden ser distintas.
+- **Nada se borra.** Pedidos, pagos, gastos y tasas no tienen política de DELETE. Los gastos se anulan con motivo, las tasas se corrigen registrando una nueva y los productos se desactivan.
+- **Número de pedido** `SR-000001`: proviene de una secuencia de PostgreSQL, que no se repite ni con pedidos simultáneos.
+
+## 3. Ciclo del pedido
+
+```
+pending_payment ──(approve_payment: pago aprobado a mano)──▶ confirmed ──▶ preparing ──▶ ready ──┬─▶ out_for_delivery ──▶ delivered   (delivery)
+       │                                                         │                               └─▶ delivered                       (recogida)
+       └──────────────────────────── cancelled ◀─────────────────┴── (con motivo; nunca desde delivered)
+```
+
+Un trigger (`orders_guard`) aplica estas reglas a **cualquier** cambio, venga de donde venga:
+- Solo se permiten las transiciones del diagrama.
+- `confirmed` exige un pago con estado `approved`.
+- Los importes quedan congelados al salir de `pending_payment`.
+
+Los efectos los produce otro trigger (`orders_after_status_change`), así ocurren siempre una sola vez:
+
+| Al pasar a… | Ocurre |
+| --- | --- |
+| `confirmed` | Se crea la entrega (si es delivery) y **una** comanda `kitchen_ticket` |
+| `ready` | Se crea **un** comprobante `sale_receipt` |
+| `cancelled` | Los trabajos de impresión pendientes se anulan |
+| Cualquier cambio | Se registra en `order_events` |
+
+## 4. Funciones transaccionales
+
+| Función | Quién | Qué hace |
+| --- | --- | --- |
+| `create_order(jsonb)` | Servidor (`service_role`) | Checkout de invitados. Calcula precios **desde el catálogo** (ignora los del navegador), valida moneda, opciones y zona, y crea cliente, pedido, líneas, pago pendiente y evento. Es idempotente por `client_request_id`. |
+| `approve_payment(id)` | Caja, admin | Bloquea pago y pedido (`FOR UPDATE`), aprueba y confirma; el trigger crea la comanda. **Idempotente**: aprobar dos veces no duplica nada. |
+| `start_payment_review`, `reject_payment` (motivo obligatorio), `create_payment_for_order` | Caja, admin | Verificación manual |
+| `record_refund` | Admin | Registra un reembolso sobre un pago aprobado |
+| `set_order_adjustments` | Caja, admin | Descuento y costo de delivery manual (solo antes del pago). Actualiza el pago pendiente. |
+| `set_order_status` | Cocina (preparing/ready), caja, admin | Cambios de estado con permisos por rol |
+| `assign_delivery` | Caja, admin | Asigna repartidor y su pago |
+| `driver_update_delivery` | Repartidor | Solo **sus** entregas y solo el estado; el pedido avanza con la entrega |
+| `claim_print_jobs`, `complete_print_job`, `fail_print_job` | Servicio de impresión (`service_role`) | Cola con `FOR UPDATE SKIP LOCKED`, reintentos y recuperación de trabajos huérfanos |
+| `retry_print_job`, `reprint_order_ticket` | Caja, admin | Reintento de fallidos y reimpresión **explícita** (trabajo nuevo marcado) |
+| `create_driver_settlement`, `close_driver_settlement` | Admin | Liquidación diaria; una entrega se liquida una sola vez; las cerradas no se modifican |
+| `get_order_status`, `get_order_payment_instructions`, `report_payment` | Cliente invitado (con su token) | Consultar su pedido, ver los datos para pagar e informar «Ya pagué». Esto último **no** aprueba nada. |
+| `bootstrap_first_admin` | Servidor (`/setup`) | Crea el primer administrador y se desactiva sola cuando ya existe uno |
+
+## 5. RLS por rol
+
+| Recurso | Visitante | Cliente con cuenta | Repartidor | Cocina | Caja | Admin |
+| --- | --- | --- | --- | --- | --- | --- |
+| Catálogo, banners, promociones vigentes, zonas activas, tasa | Leer | Leer | Leer | Leer | Leer | Gestionar |
+| Métodos de pago activos (nombre, instrucciones) | Leer | Leer | — | — | Leer | Gestionar |
+| Datos bancarios (`payment_method_details`) | Solo los de **su** pedido, vía token | Igual | — | — | Leer | Gestionar |
+| Configuración de la tienda | Leer | Leer | Leer | Leer | Leer | Editar |
+| Clientes y direcciones | — | Los suyos | — | — | Gestionar | Gestionar |
+| Pedidos y líneas | Su pedido vía token | Los suyos | Los de sus entregas | Confirmados / en preparación / listos | Todos | Todos |
+| Pagos | — | — | — | — | Leer + funciones | Leer + funciones |
+| Entregas | — | — | Las suyas (cambios vía función) | — | Gestionar | Gestionar |
+| Cola de impresión | — | — | — | Leer | Leer, reintentar | Leer, reintentar |
+| Liquidaciones | — | — | Las suyas | — | — | Gestionar |
+| Gastos, auditoría | — | — | — | — | — | Leer / registrar |
+| Roles del personal | — | — | Los propios | Los propios | Los propios | Asignar a **otros** |
+
+- **Nadie puede asignarse roles a sí mismo**, ni siquiera un admin.
+- Todas las tablas de `public` tienen RLS activado. Ninguna función privilegiada se puede ejecutar como `anon`. Ambas cosas las verifica `npm run test:db`.
+- Supabase concede `EXECUTE` a `anon` y `authenticated` en cada función nueva; las migraciones lo retiran explícitamente en las funciones sensibles.
+
+## 6. Storage
+
+- **Bucket `storefront-media`:** público para lectura, máximo 5 MB, solo JPG, PNG, WebP y AVIF. Es donde se suben las imágenes nuevas.
+- **Bucket `media`:** se conserva para las imágenes que ya existían. La columna `media_assets.bucket` indica en cuál está cada imagen.
+- **Escritura:** solo `admin`, y solo dentro de `brand-assets/`, `product-images/`, `category-images/`, `promotional-banners/` y `homepage-media/`.
+- **Base de datos:** guarda solo referencias y metadatos, nunca archivos.
+
+## 7. Contrato del servicio local de impresión (para desarrollarlo aparte)
+
+El servicio corre en la PC del local, junto a la impresora térmica de 80 mm, con la clave secreta guardada **solo en esa PC**:
+
+1. `claim_print_jobs('pos-cocina', 5)` devuelve trabajos en `processing`, cada uno con su `payload` ya armado.
+2. Imprime el `payload`, que es una instantánea del pedido. No necesita consultar nada más.
+3. Si sale bien llama a `complete_print_job(id, 'pos-cocina')`; si falla, a `fail_print_job(id, 'pos-cocina', 'motivo')`. Tras un fallo, el trabajo vuelve a la cola hasta `max_attempts` intentos.
+4. Si el servicio se cae a mitad de un trabajo, ese trabajo se vuelve a tomar pasados 5 minutos.

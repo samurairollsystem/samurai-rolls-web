@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { Category } from "@/types/catalog";
 
-/** Filtro de categorías desplazable en móvil. `activeSlug` undefined = "Todo". */
+/** Filtro de categorías en píldoras. `activeSlug` undefined = "Todo". */
 export function CategoryRail({ categories, activeSlug }: { categories: Category[]; activeSlug?: string }) {
   const items = [{ slug: undefined, name: "Todo" }, ...categories];
   return (
@@ -16,8 +16,8 @@ export function CategoryRail({ categories, activeSlug }: { categories: Category[
                 href={c.slug ? `/menu/${c.slug}` : "/menu"}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold transition-colors",
-                  active ? "bg-ink text-paper" : "bg-surface text-ink-soft ring-1 ring-line hover:text-ink",
+                  "inline-flex h-10 items-center rounded-full px-4 text-sm font-bold transition-colors",
+                  active ? "bg-gold text-on-gold" : "bg-surface text-fg-muted ring-1 ring-inset ring-line hover:text-fg",
                 )}
               >
                 {c.name}

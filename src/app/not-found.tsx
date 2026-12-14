@@ -8,8 +8,8 @@ export default function NotFound() {
       <div className="size-28 opacity-80">
         <RollIllustration seed="not-found" />
       </div>
-      <h1 className="font-display text-4xl font-medium text-ink">Esta página no está en el menú</h1>
-      <p className="max-w-[44ch] text-ink-soft">La dirección no existe o el plato ya no está disponible.</p>
+      <h1 className="display text-6xl">Esta página no está en el menú</h1>
+      <p className="max-w-[44ch] text-fg-muted">La dirección no existe o el plato ya no está disponible.</p>
       <ButtonLink href="/menu">Ver el menú</ButtonLink>
     </Container>
   );

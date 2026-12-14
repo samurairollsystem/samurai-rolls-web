@@ -2,7 +2,7 @@
 
 Tienda en línea y panel administrativo para un restaurante de sushi. Plantilla modular: logotipo, colores, tipografías, productos, precios y datos comerciales se reemplazan sin tocar la arquitectura.
 
-**Estado:** Fase 1 — fundamentos técnicos (estructura, sistema visual, navegación). Todo el contenido es de demostración.
+**Estado:** Etapa 1 del rediseño: identidad negro/rojo/dorado, tienda pública, base de datos con RLS, acceso del personal y Biblioteca multimedia. Sin Supabase conectado, la tienda muestra contenido de demostración. Para conectarlo, ver [`docs/SUPABASE.md`](docs/SUPABASE.md).
 
 ## Stack
 
@@ -12,7 +12,7 @@ Tienda en línea y panel administrativo para un restaurante de sushi. Plantilla 
 | React | 19.3 |
 | TypeScript (strict) | 5.x |
 | Tailwind CSS | 4.3 |
-| Supabase (`@supabase/ssr`, `@supabase/supabase-js`) | 0.12 / 2.120 (clientes listos, aún sin uso) |
+| Supabase (`@supabase/ssr`, `@supabase/supabase-js`) | 0.12 / 2.120 |
 | Zod | 4.6 |
 
 Requiere Node.js 20.9 o superior.
@@ -31,6 +31,8 @@ npm run dev                  # http://localhost:3000
 | `npm run build` | Compilación de producción (incluye chequeo de tipos) |
 | `npm start` | Sirve la compilación |
 | `npm run lint` | ESLint |
+| `npm run test:db` | 112 pruebas de migraciones, RLS y funciones transaccionales en un Postgres embebido |
+| `npm run gen:types` | Regenera `src/types/database.ts` desde las migraciones |
 
 ## Rutas
 
@@ -39,16 +41,21 @@ npm run dev                  # http://localhost:3000
 
 ## Personalizar la marca
 
+**Desde el panel, sin tocar código** (con Supabase conectado):
+
+| Qué | Dónde |
+| --- | --- |
+| Logotipo, favicon, foto de portada, foto de la sección de marca | Panel → Marca y contacto |
+| Nombre, frase, descripción, WhatsApp, Instagram, dirección, zona de delivery, horario | Panel → Marca y contacto |
+| Todas las imágenes (subir, sustituir, eliminar, texto alternativo) | Panel → Biblioteca multimedia |
+
+**En código** (diseño):
+
 | Qué | Dónde |
 | --- | --- |
 | Colores, radios, sombras | `src/styles/theme.css` |
 | Tipografías | `src/styles/fonts/*.woff2` + `src/config/fonts.ts` |
-| Nombre, contacto, WhatsApp, dirección, horario | `src/config/brand.ts` |
-| Logotipo | `src/components/layout/wordmark.tsx` |
 | Menús de tienda y panel | `src/config/navigation.ts` |
-| Moneda y tasa demo | `src/config/currency.ts` |
-| Productos de demostración | `src/data/demo/catalog.ts` |
+| Valores iniciales de la marca (sin Supabase) | `src/config/brand.ts` |
 
-Los componentes no contienen colores hexadecimales ni datos del negocio: todo sale de esos archivos.
-
-Ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) para la arquitectura completa y el plan por fases.
+Ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (arquitectura y fases), [`docs/DATABASE.md`](docs/DATABASE.md) (modelo de datos, RLS y funciones) y [`docs/SUPABASE.md`](docs/SUPABASE.md) (despliegue).

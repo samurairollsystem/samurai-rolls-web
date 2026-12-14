@@ -1,17 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { brand } from "@/config/brand";
 import { displayFont, sansFont } from "@/config/fonts";
+import { getSiteSettings } from "@/services/site.service";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: `${brand.name} — Sushi a domicilio`, template: `%s · ${brand.name}` },
-  description: brand.description,
-};
+/** Título, descripción y favicon salen de la configuración del sitio (editable en el panel). */
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSiteSettings();
+  return {
+    title: { default: `${s.businessName} — ${s.tagline || "Sushi a domicilio"}`, template: `%s · ${s.businessName}` },
+    description: s.description,
+    icons: s.favicon ? { icon: [{ url: s.favicon.url }], apple: [{ url: s.favicon.url }] } : undefined,
+    openGraph: s.heroImage
+      ? { images: [{ url: s.heroImage.url, width: s.heroImage.width, height: s.heroImage.height, alt: s.heroImage.alt }] }
+      : undefined,
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: "#f5f6f3",
+  themeColor: "#0c0d0d",
   width: "device-width",
   initialScale: 1,
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

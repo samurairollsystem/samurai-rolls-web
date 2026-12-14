@@ -1,11 +1,10 @@
-import { formatMoney } from "@/lib/money";
+import { formatMoney, primaryCurrency } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { Money } from "@/types/catalog";
 
 /**
- * Muestra el precio en USD con su equivalente en Bs.
- * Cuando exista el selector de moneda (fase Checkout), la moneda
- * principal vendrá del contexto del carrito.
+ * Precio principal (USD si existe) y, debajo, el de la otra moneda si el
+ * plato lo tiene. Cada moneda se administra por separado: no se convierte.
  */
 export function Price({ price, compareAt, size = "md", className }: {
   price: Money;
@@ -13,19 +12,24 @@ export function Price({ price, compareAt, size = "md", className }: {
   size?: "md" | "lg";
   className?: string;
 }) {
+  const main = primaryCurrency(price);
+  const other = main === "USD" ? "VES" : "USD";
+  const mainText = formatMoney(price, main);
+  const compareText = compareAt ? formatMoney(compareAt, main) : null;
+  const otherText = formatMoney(price, other);
+
   return (
     <div className={cn("flex flex-col", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={cn("font-bold tabular-nums text-ink", size === "lg" ? "text-2xl" : "text-base")}>
-          {formatMoney(price, "USD")}
-        </span>
-        {compareAt && (
-          <s className="text-sm tabular-nums text-ink-muted" aria-label={`Antes ${formatMoney(compareAt, "USD")}`}>
-            {formatMoney(compareAt, "USD")}
+        <span className={cn("font-extrabold tabular-nums text-fg", size === "lg" ? "text-3xl" : "text-lg")}>{mainText}</span>
+        {compareText && (
+          <s className="text-sm tabular-nums text-fg-subtle">
+            <span className="sr-only">Antes </span>
+            {compareText}
           </s>
         )}
       </div>
-      <span className="text-xs tabular-nums text-ink-muted">{formatMoney(price, "VES")}</span>
+      {otherText && <span className="text-xs tabular-nums text-fg-muted">{otherText}</span>}
     </div>
   );
 }

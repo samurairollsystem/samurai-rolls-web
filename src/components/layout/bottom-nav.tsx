@@ -6,7 +6,7 @@ import { Home, ShoppingBag, Soup, Tag, UtensilsCrossed, type LucideIcon } from "
 import { isActivePath } from "@/lib/paths";
 import { cn } from "@/lib/cn";
 
-/** Barra inferior para móvil: el pulgar alcanza todas las secciones. */
+/** Barra inferior en móvil: todas las secciones al alcance del pulgar. */
 const items: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/menu", label: "Menú", icon: UtensilsCrossed },
@@ -20,7 +20,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegación móvil"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <ul className="grid grid-cols-5">
         {items.map(({ href, label, icon: Icon }) => {
@@ -31,10 +31,11 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold",
-                  active ? "text-brand" : "text-ink-muted",
+                  "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold",
+                  active ? "text-gold" : "text-fg-subtle",
                 )}
               >
+                {active && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />}
                 <Icon className="size-5" aria-hidden strokeWidth={active ? 2.4 : 1.8} />
                 {label}
               </Link>
