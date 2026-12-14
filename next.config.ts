@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
  * Las imágenes administrables viven en Supabase Storage. Solo se
  * permite optimizar imágenes públicas del bucket del propio proyecto.
  */
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/^(["'])(.*)\1$/, "$2").replace(/\/$/, "") || undefined;
 const remotePatterns = supabaseUrl
   ? ["media", "storefront-media"].map((bucket) => new URL(`/storage/v1/object/public/${bucket}/**`, supabaseUrl))
   : [];

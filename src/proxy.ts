@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { getPublicEnv } from "@/lib/env";
 
 /**
  * Proxy (antes "middleware"): refresca la sesión de Supabase y protege
@@ -7,10 +8,11 @@ import { createServerClient } from "@supabase/ssr";
  * vuelve a verificar el rol en servidor, y RLS lo aplica en la base de datos.
  */
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const env = getPublicEnv();
   // Sin Supabase configurado, el panel muestra la guía de conexión.
-  if (!url || !key) return NextResponse.next();
+  if (!env) return NextResponse.next();
+  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   let response = NextResponse.next({ request });
 
