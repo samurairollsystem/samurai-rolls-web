@@ -1,0 +1,11 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import { requirePublicEnv } from "@/lib/env";
+
+/** Cliente de Supabase para componentes de cliente. Usa solo la clave publicable;
+ *  el acceso a datos queda limitado por las políticas RLS. */
+export function createSupabaseBrowserClient() {
+  const env = requirePublicEnv();
+  return createBrowserClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+}
