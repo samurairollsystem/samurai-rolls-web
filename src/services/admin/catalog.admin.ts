@@ -163,3 +163,91 @@ export async function getAdminProduct(id: string): Promise<AdminProduct | null> 
     components: data.combo_components.map((cc) => ({ itemId: cc.item_id, quantity: cc.quantity })),
   };
 }
+
+// --- Promociones y banners ----------------------------------------------
+
+export type AdminPromotion = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  imageId: string | null;
+  imageUrl: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  productIds: string[];
+};
+
+export async function listAdminPromotions(): Promise<AdminPromotion[]> {
+  const c = await client();
+  if (!c) return [];
+  const { data, error } = await c.supabase
+    .from("promotions")
+    .select("id, slug, title, description, image_id, starts_at, ends_at, is_active, sort_order, image:media_assets(bucket, storage_path), promotion_products(product_id, sort_order)")
+    .order("sort_order")
+    .order("created_at", { ascending: false })
+    .returns<
+      { id: string; slug: string; title: string; description: string; image_id: string | null; starts_at: string; ends_at: string | null;
+        is_active: boolean; sort_order: number; image: MediaJoin; promotion_products: { product_id: string; sort_order: number }[] }[]
+    >();
+  if (error) throw new Error(`No se pudieron leer las promociones: ${error.message}`);
+  return (data ?? []).map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    description: p.description,
+    imageId: p.image_id,
+    imageUrl: p.image ? publicMediaUrl(c.url, p.image.bucket, p.image.storage_path) : null,
+    startsAt: p.starts_at,
+    endsAt: p.ends_at,
+    isActive: p.is_active,
+    sortOrder: p.sort_order,
+    productIds: [...p.promotion_products].sort((a, b) => a.sort_order - b.sort_order).map((x) => x.product_id),
+  }));
+}
+
+export type AdminBanner = {
+  id: string;
+  placement: "home_promo" | "editorial";
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  imageId: string;
+  imageUrl: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+};
+
+export async function listAdminBanners(): Promise<AdminBanner[]> {
+  const c = await client();
+  if (!c) return [];
+  const { data, error } = await c.supabase
+    .from("banners")
+    .select("id, placement, title, subtitle, cta_label, cta_href, image_id, is_active, sort_order, starts_at, ends_at, image:media_assets(bucket, storage_path)")
+    .order("placement")
+    .order("sort_order")
+    .returns<
+      { id: string; placement: "home_promo" | "editorial"; title: string; subtitle: string; cta_label: string; cta_href: string; image_id: string;
+        is_active: boolean; sort_order: number; starts_at: string | null; ends_at: string | null; image: MediaJoin }[]
+    >();
+  if (error) throw new Error(`No se pudieron leer los banners: ${error.message}`);
+  return (data ?? []).map((b) => ({
+    id: b.id,
+    placement: b.placement,
+    title: b.title,
+    subtitle: b.subtitle,
+    ctaLabel: b.cta_label,
+    ctaHref: b.cta_href,
+    imageId: b.image_id,
+    imageUrl: b.image ? publicMediaUrl(c.url, b.image.bucket, b.image.storage_path) : null,
+    isActive: b.is_active,
+    sortOrder: b.sort_order,
+    startsAt: b.starts_at,
+    endsAt: b.ends_at,
+  }));
+}

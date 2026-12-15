@@ -419,6 +419,23 @@ console.log("— Tasa BCV (1100)");
   await as("authenticated", U.admin, "update public.store_settings set ves_price_policy = 'manual_only'");
 }
 
+console.log("— Avisos por WhatsApp (1200)");
+{
+  const oid = (await db.query("select id from public.orders order by created_at limit 1")).rows[0].id;
+  r = await as("authenticated", U.cashier, "insert into public.order_notifications (order_id, kind, channel) values ($1, 'preparing', 'whatsapp_link') returning id", [oid]);
+  check("caja registra un aviso enviado a mano", !r.error, r.error?.message);
+  r = await as("authenticated", U.cashier, "insert into public.order_notifications (order_id, kind, channel) values ($1, 'feedback', 'whatsapp_api') returning id", [oid]);
+  check("caja NO puede registrar avisos automáticos", !!r.error);
+  r = await as("authenticated", U.kitchen, "insert into public.order_notifications (order_id, kind, channel) values ($1, 'preparing', 'whatsapp_link') returning id", [oid]);
+  check("cocina no registra avisos", !!r.error);
+  r = await as("anon", null, "select count(*)::int n from public.order_notifications");
+  check("anon no ve avisos", !!r.error || one(r)?.n === 0);
+  r = await as("service_role", null, "insert into public.order_notifications (order_id, kind, channel, status) values ($1, 'feedback', 'whatsapp_api', 'sending')", [oid]);
+  check("el servidor reserva un aviso automático", !r.error, r.error?.message);
+  r = await as("service_role", null, "insert into public.order_notifications (order_id, kind, channel, status) values ($1, 'feedback', 'whatsapp_api', 'sending')", [oid]);
+  check("no se reserva dos veces el mismo aviso automático", r.error?.code === "23505", r.error?.message);
+}
+
 // Toda tabla de public tiene RLS
 r = await db.query(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`);

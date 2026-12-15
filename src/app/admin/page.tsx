@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { adminGroups, adminModules, type AdminModule } from "@/config/navigation";
+import { adminGroups, visibleAdminModules, type AdminModule } from "@/config/navigation";
 import { requireStaff } from "@/lib/auth";
 import { getSiteSettings } from "@/services/site.service";
 import { getOrderingConfig } from "@/services/ordering.service";
@@ -12,7 +12,7 @@ const groupOrder = Object.keys(adminGroups) as AdminModule["group"][];
 
 export default async function AdminDashboardPage() {
   const [staff, settings, ordering] = await Promise.all([requireStaff(), getSiteSettings(), getOrderingConfig()]);
-  const modules = adminModules.filter((m) => m.roles.some((r) => staff.roles.includes(r)));
+  const modules = visibleAdminModules(staff.roles);
 
   const checklist = [
     { done: !!settings.logo, label: "Subir el logotipo original", href: "/admin/configuracion" },

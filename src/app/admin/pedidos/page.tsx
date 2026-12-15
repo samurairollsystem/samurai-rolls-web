@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderList } from "@/components/admin/orders/order-list";
 import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
-import { requireStaff } from "@/lib/auth";
+import { after } from "next/server";
+import { hasAnyRole, requireStaff } from "@/lib/auth";
+import { isWhatsAppApiEnabled } from "@/integrations/whatsapp/cloud-api";
+import { listFeedbackDue, sendDueFeedback } from "@/services/notifications.service";
+import { SectionTabs } from "@/components/admin/section-tabs";
 import { cn } from "@/lib/cn";
 import { listAdminOrders, type OrderListFilter } from "@/services/admin/ordering.admin";
 
@@ -16,10 +20,16 @@ const TABS: { id: OrderListFilter; label: string }[] = [
 ];
 
 export default async function OrdersPage({ searchParams }: PageProps<"/admin/pedidos">) {
-  await requireStaff(["admin", "cashier", "kitchen"]);
+  const staff = await requireStaff(["admin", "cashier", "kitchen"]);
   const { vista } = await searchParams;
   const filter = TABS.find((t) => t.id === vista)?.id ?? "activos";
-  const orders = await listAdminOrders(filter);
+  const canCash = hasAnyRole(staff, ["admin", "cashier"]);
+  const [orders, feedbackDue] = await Promise.all([
+    listAdminOrders(filter),
+    canCash && !isWhatsAppApiEnabled() ? listFeedbackDue() : Promise.resolve([]),
+  ]);
+  // Con la API configurada, las encuestas pendientes se envían solas
+  if (canCash) after(() => sendDueFeedback());
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -28,6 +38,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
         <h1 className="display text-6xl">Pedidos</h1>
         <p className="text-fg-muted">Se actualiza sola cada 20 segundos. Los más antiguos primero.</p>
       </header>
+      <SectionTabs section="pedidos" roles={staff.roles} />
       <nav aria-label="Filtrar pedidos" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         {TABS.map((t) => (
           <Link
@@ -40,6 +51,20 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
           </Link>
         ))}
       </nav>
+      {feedbackDue.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-panel bg-gold-soft p-4 ring-1 ring-gold">
+          <p className="text-sm font-bold">Encuesta pendiente: entregados hace más de una hora</p>
+          <ul className="flex flex-wrap gap-2">
+            {feedbackDue.map((o) => (
+              <li key={o.id}>
+                <Link href={`/admin/pedidos/${o.id}`} className="inline-flex h-9 items-center rounded-control bg-bg px-3 text-sm font-bold ring-1 ring-line hover:ring-gold">
+                  {o.orderNumber} · {o.customerName.split(" ")[0]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <OrderList orders={orders} empty="No hay pedidos en esta vista." />
     </div>
   );

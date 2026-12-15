@@ -42,6 +42,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(login);
   }
 
+  // Con sesión abierta, /login lleva directo al panel: no se vuelve a pedir
+  // correo y clave al regresar de la tienda. (Si viene con ?error=, es que
+  // el panel la rechazó por rol o permisos: se muestra el mensaje.)
+  if (pathname === "/login" && user && !request.nextUrl.searchParams.has("error")) {
+    const next = request.nextUrl.searchParams.get("next");
+    const safe = next && next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
+    const target = new URL(safe, request.nextUrl.origin);
+    const redirect = NextResponse.redirect(target);
+    // Conserva las cookies de sesión que Supabase haya renovado en este paso
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    return redirect;
+  }
+
   return response;
 }
 

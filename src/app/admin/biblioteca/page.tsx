@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { MediaLibrary } from "@/components/admin/media/media-library";
 import { requireStaff } from "@/lib/auth";
+import { SectionTabs } from "@/components/admin/section-tabs";
 import { listMediaAssets } from "@/services/admin/media.admin";
 
 export const metadata: Metadata = { title: "Biblioteca multimedia" };
 
 export default async function MediaLibraryPage() {
-  await requireStaff(["admin"]);
+  const staff = await requireStaff(["admin"]);
   const assets = await listMediaAssets();
 
   return (
@@ -18,6 +19,7 @@ export default async function MediaLibraryPage() {
           sin publicar de nuevo la web. Las imágenes en uso no se pueden eliminar.
         </p>
       </header>
+      <SectionTabs section="biblioteca" roles={staff.roles} />
       <MediaLibrary initialAssets={assets} />
     </div>
   );

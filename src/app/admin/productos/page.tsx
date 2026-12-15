@@ -5,6 +5,7 @@ import { ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
+import { SectionTabs } from "@/components/admin/section-tabs";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import { listAdminCategories, listAdminProducts } from "@/services/admin/catalog.admin";
@@ -12,7 +13,7 @@ import { listAdminCategories, listAdminProducts } from "@/services/admin/catalog
 export const metadata: Metadata = { title: "Productos" };
 
 export default async function ProductsPage({ searchParams }: PageProps<"/admin/productos">) {
-  await requireStaff(["admin"]);
+  const staff = await requireStaff(["admin"]);
   const { categoria } = await searchParams;
   const [products, categories] = await Promise.all([listAdminProducts("item"), listAdminCategories()]);
   const filter = typeof categoria === "string" ? categoria : "";
@@ -27,6 +28,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         </div>
         {categories.length > 0 && <ButtonLink href={filter ? `/admin/productos/nuevo?categoria=${filter}` : "/admin/productos/nuevo"}>Nuevo producto</ButtonLink>}
       </header>
+      <SectionTabs section="productos" roles={staff.roles} />
 
       {categories.length === 0 ? (
         <p className="rounded-panel bg-surface p-6 text-fg-muted ring-1 ring-line">

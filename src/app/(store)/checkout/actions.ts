@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { refreshRateIfStale } from "@/services/exchange-rate.service";
+import { sendAutomaticNotification } from "@/services/notifications.service";
 import { placeOrder, type CheckoutInput } from "@/services/orders.service";
 
 export type SubmitOrderResult = { ok: true; orderNumber: string; token: string } | { ok: false; error: string };
@@ -18,6 +19,8 @@ export async function submitOrder(input: CheckoutInput & { website?: string }): 
   // Respaldo del servicio diario: si la tasa tiene más de 12 h, se renueva
   // después de responder (no retrasa al cliente).
   after(() => refreshRateIfStale(12));
+  // Resumen del pedido al cliente por WhatsApp (solo si la API está configurada)
+  if (result.ok && !result.data.duplicate) after(() => sendAutomaticNotification(result.data.orderId, "order_received"));
   if (!result.ok) return { ok: false, error: result.error };
   return { ok: true, orderNumber: result.data.orderNumber, token: result.data.publicToken };
 }

@@ -5,23 +5,25 @@ import { ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
+import { SectionTabs } from "@/components/admin/section-tabs";
 import { listAdminCategories } from "@/services/admin/catalog.admin";
 
 export const metadata: Metadata = { title: "Categorías" };
 
 export default async function CategoriesPage() {
-  await requireStaff(["admin"]);
+  const staff = await requireStaff(["admin"]);
   const categories = await listAdminCategories();
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl">Categorías</h1>
+          <h1 className="display text-6xl">Productos</h1>
           <p className="max-w-[60ch] text-fg-muted">Secciones del menú. El orden define cómo aparecen en la tienda.</p>
         </div>
         <ButtonLink href="/admin/categorias/nueva">Nueva categoría</ButtonLink>
       </header>
+      <SectionTabs section="productos" roles={staff.roles} />
 
       {categories.length === 0 ? (
         <p className="rounded-panel bg-surface p-6 text-fg-muted ring-1 ring-line">

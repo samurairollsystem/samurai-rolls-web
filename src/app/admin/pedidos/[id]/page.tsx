@@ -11,6 +11,11 @@ import { formatCents } from "@/lib/money";
 import { getAdminOrder } from "@/services/admin/ordering.admin";
 import { getSiteSettings } from "@/services/site.service";
 import { PrintButtons } from "@/components/admin/print/print-buttons";
+import { isWhatsAppApiEnabled } from "@/integrations/whatsapp/cloud-api";
+import { buildMessage, kindForStatus, waLink, type NotificationKind } from "@/lib/whatsapp/messages";
+import { getMessageOrder, listOrderNotifications } from "@/services/notifications.service";
+import { getOrderingConfig } from "@/services/ordering.service";
+import { CustomerMessages, type MessageRow } from "./customer-messages";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderStatus } from "@/types/ordering";
 import { AdjustOrder, AdvanceOrder, ApprovePayment, CancelOrder, RejectPayment, ReopenPayment } from "./order-actions";
 
@@ -48,6 +53,8 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
   if (!z.uuid().safeParse(id).success) notFound();
   const [order, settings] = await Promise.all([getAdminOrder(id), getSiteSettings()]);
   if (!order) notFound();
+  const canCashEarly = hasAnyRole(staff, ["admin", "cashier"]);
+  const messageRows = canCashEarly ? await buildMessageRows(order.id, order.status, order.fulfillment, settings) : [];
 
   const money = (c: number) => formatCents(c, order.currency);
   const canCash = hasAnyRole(staff, ["admin", "cashier"]);
@@ -151,6 +158,10 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
           <h2 className="display text-3xl">Siguiente paso</h2>
           <AdvanceOrder orderId={order.id} next={step.next} label={step.label} />
         </section>
+      )}
+
+      {canCash && order.status !== "cancelled" && messageRows.length > 0 && (
+        <CustomerMessages orderId={order.id} rows={messageRows} apiEnabled={isWhatsAppApiEnabled()} />
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -258,4 +269,38 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
       {order.status === "cancelled" && order.cancelReason && <p className="text-sm text-danger">Cancelado: {order.cancelReason}</p>}
     </div>
   );
+}
+
+const FLOW: Record<OrderStatus, number> = { pending_payment: 0, confirmed: 1, preparing: 2, ready: 3, out_for_delivery: 4, delivered: 5, cancelled: -1 };
+
+/** Un renglón por aviso: texto listo, si ya se envió y si toca ahora. */
+async function buildMessageRows(
+  orderId: string,
+  status: OrderStatus,
+  fulfillment: "delivery" | "pickup",
+  settings: { businessName: string; instagram: string },
+): Promise<MessageRow[]> {
+  const [mo, sent, ordering] = await Promise.all([getMessageOrder(orderId), listOrderNotifications(orderId), getOrderingConfig()]);
+  if (!mo) return [];
+  const ctx = { businessName: settings.businessName, instagram: settings.instagram, pickupAddress: ordering.pickupAddress };
+  const kinds: { kind: NotificationKind; from: number }[] = [
+    { kind: "order_received", from: 0 },
+    { kind: "preparing", from: 1 },
+    fulfillment === "delivery" ? { kind: "out_for_delivery", from: 4 } : { kind: "ready_for_pickup", from: 3 },
+    { kind: "feedback", from: 5 },
+  ];
+  const step = FLOW[status];
+  const suggested = status === "delivered" ? "feedback" : kindForStatus(status, fulfillment);
+  return kinds.map(({ kind, from }) => {
+    const manual = sent.filter((n) => n.kind === kind && n.channel === "whatsapp_link").at(-1);
+    const api = sent.find((n) => n.kind === kind && n.channel === "whatsapp_api");
+    return {
+      kind,
+      href: waLink(mo.phone, buildMessage(kind, mo, ctx)),
+      sentAt: manual?.createdAt ?? null,
+      auto: (api?.status as MessageRow["auto"]) ?? null,
+      suggested: kind === suggested,
+      available: step >= from,
+    };
+  });
 }

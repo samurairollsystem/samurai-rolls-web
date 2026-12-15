@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Printer } from "lucide-react";
-import { PaperWidthSwitch, PrintPortal, printAfterPaint, usePaperWidth } from "@/components/admin/print/print-portal";
+import { PaperWidthSwitch, PrintOffsetControl, PrintPortal, printAfterPaint, usePaperWidth, usePrintOffset } from "@/components/admin/print/print-portal";
 import { Ticket, type TicketPayload } from "@/components/admin/print/ticket";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,7 @@ function beep() {
 
 export function PrintStation({ businessName }: { businessName: string }) {
   const [width] = usePaperWidth();
+  const [offset] = usePrintOffset(width);
   const [auto, setAuto] = useState(false);
   const [current, setCurrent] = useState<TicketPayload | null>(null);
   const [recent, setRecent] = useState<RecentJob[]>([]);
@@ -140,6 +141,7 @@ export function PrintStation({ businessName }: { businessName: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <PaperWidthSwitch />
+            <PrintOffsetControl />
             {auto ? (
               <Button variant="secondary" onClick={() => toggle(false)}>
                 Detener
@@ -176,13 +178,16 @@ export function PrintStation({ businessName }: { businessName: string }) {
               discount_cents: 0,
               delivery_fee_cents: 0,
               total_cents: 0,
-              items: [{ name: "Roll de prueba", quantity: 2, notes: "Sin cebollín" }],
+              items: [{ name: "Roll de prueba", quantity: 2, notes: "Sin cebollín" }, { name: "Acevichado roll de langostino", quantity: 12, notes: "Salsa aparte" }],
               customer_notes: "Si lees esto, la impresora funciona.",
             })
           }
         >
           Imprimir página de prueba
         </Button>
+        <p className="text-xs text-fg-subtle">
+          Si se corta la primera letra, sube el margen izquierdo; si se corta el final de la línea, bájalo. Repite la prueba hasta que el texto quede completo.
+        </p>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -220,7 +225,7 @@ export function PrintStation({ businessName }: { businessName: string }) {
         )}
       </section>
 
-      <PrintPortal>{current && <Ticket payload={current} width={width} businessName={businessName} />}</PrintPortal>
+      <PrintPortal>{current && <Ticket payload={current} width={width} businessName={businessName} offsetMm={offset} />}</PrintPortal>
     </div>
   );
 }

@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { adminGroups, adminModules, type AdminModule } from "@/config/navigation";
+import { adminGroups, visibleAdminModules, type AdminModule } from "@/config/navigation";
 import { isActivePath } from "@/lib/paths";
 import { cn } from "@/lib/cn";
 import type { StaffRole } from "@/types/auth";
 
 const groupOrder = Object.keys(adminGroups) as AdminModule["group"][];
+
+function moduleActive(pathname: string, m: AdminModule) {
+  return [`/admin/${m.slug}`, ...(m.includes ?? [])].some((href) => isActivePath(pathname, href));
+}
 
 function NavLink({ href, label, active, compact, ready }: { href: string; label: string; active: boolean; compact?: boolean; ready?: boolean }) {
   return (
@@ -29,7 +33,7 @@ function NavLink({ href, label, active, compact, ready }: { href: string; label:
 /** Barra lateral en escritorio. Solo muestra los módulos del rol actual. */
 export function AdminSidebarNav({ roles }: { roles: StaffRole[] }) {
   const pathname = usePathname();
-  const visible = adminModules.filter((m) => m.roles.some((r) => roles.includes(r)));
+  const visible = visibleAdminModules(roles);
   return (
     <nav aria-label="Módulos del panel" className="flex flex-col gap-6">
       <NavLink href="/admin" label="Dashboard" active={pathname === "/admin"} />
@@ -45,7 +49,7 @@ export function AdminSidebarNav({ roles }: { roles: StaffRole[] }) {
                 href={`/admin/${m.slug}`}
                 label={m.label}
                 ready={m.status === "ready"}
-                active={isActivePath(pathname, `/admin/${m.slug}`)}
+                active={moduleActive(pathname, m)}
               />
             ))}
           </div>
@@ -58,7 +62,7 @@ export function AdminSidebarNav({ roles }: { roles: StaffRole[] }) {
 /** Fila desplazable en móvil. */
 export function AdminMobileNav({ roles }: { roles: StaffRole[] }) {
   const pathname = usePathname();
-  const visible = adminModules.filter((m) => m.roles.some((r) => roles.includes(r)));
+  const visible = visibleAdminModules(roles);
   return (
     <nav aria-label="Módulos del panel" className="overflow-x-auto px-4 pb-3">
       <ul className="flex w-max gap-1">
@@ -67,7 +71,7 @@ export function AdminMobileNav({ roles }: { roles: StaffRole[] }) {
         </li>
         {visible.map((m) => (
           <li key={m.slug}>
-            <NavLink compact href={`/admin/${m.slug}`} label={m.label} active={isActivePath(pathname, `/admin/${m.slug}`)} />
+            <NavLink compact href={`/admin/${m.slug}`} label={m.label} active={moduleActive(pathname, m)} />
           </li>
         ))}
       </ul>

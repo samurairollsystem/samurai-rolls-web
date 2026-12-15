@@ -6,7 +6,7 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
   admin: "Administrador",
-  cashier: "Cajero",
+  cashier: "Vendedor / Caja",
   kitchen: "Cocina",
   driver: "Repartidor",
 };

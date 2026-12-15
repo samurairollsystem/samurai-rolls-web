@@ -33,6 +33,13 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
           <BrandMark settings={settings} href="/admin" />
           <div className="flex gap-2 md:hidden">
             <Link
+              href="/"
+              target="_blank"
+              className="inline-flex h-10 items-center rounded-control px-3 text-sm font-bold text-fg-muted ring-1 ring-inset ring-line-strong"
+            >
+              Tienda
+            </Link>
+            <Link
               href="/cambiar-contrasena"
               className="inline-flex size-10 items-center justify-center rounded-control text-fg-muted ring-1 ring-inset ring-line-strong"
             >
@@ -61,7 +68,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
             </span>
             <span>{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")}</span>
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-              <Link href="/" className="hover:text-fg">
+              <Link href="/" target="_blank" className="hover:text-fg">
                 Ver tienda
               </Link>
               <Link href="/cambiar-contrasena" className="hover:text-fg">

@@ -753,6 +753,50 @@ export type Database = {
           },
         ];
       };
+      order_notifications: {
+        Row: {
+          id: number;
+          order_id: string;
+          kind: string;
+          channel: string;
+          status: string;
+          error: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: never;
+          order_id: string;
+          kind: string;
+          channel: string;
+          status?: string;
+          error?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: never;
+          order_id?: string;
+          kind?: string;
+          channel?: string;
+          status?: string;
+          error?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_notifications_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       orders: {
         Row: {
           id: string;

@@ -88,3 +88,55 @@ export function PaperWidthSwitch() {
     </div>
   );
 }
+
+// Desplazamiento horizontal (mm), por equipo: cada impresora empieza a
+// imprimir en un punto distinto del rollo. Se calibra con la página de prueba.
+const OFFSET_KEY = "samurai-ticket-offset";
+const offsetListeners = new Set<() => void>();
+const DEFAULT_OFFSET: Record<PaperWidth, number> = { "58": 4, "80": 0 };
+
+function readOffset(): string {
+  try {
+    return window.localStorage.getItem(OFFSET_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function usePrintOffset(width: PaperWidth): [number, (mm: number) => void] {
+  const raw = useSyncExternalStore(
+    (l) => {
+      offsetListeners.add(l);
+      return () => offsetListeners.delete(l);
+    },
+    readOffset,
+    () => "",
+  );
+  const parsed = Number(raw);
+  const value = raw !== "" && Number.isFinite(parsed) ? parsed : DEFAULT_OFFSET[width];
+  const set = (mm: number) => {
+    const clamped = Math.max(-5, Math.min(10, Math.round(mm)));
+    try {
+      window.localStorage.setItem(OFFSET_KEY, String(clamped));
+    } catch {}
+    offsetListeners.forEach((l) => l());
+  };
+  return [value, set];
+}
+
+export function PrintOffsetControl() {
+  const [width] = usePaperWidth();
+  const [offset, setOffset] = usePrintOffset(width);
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <span className="font-semibold">Margen izquierdo</span>
+      <button type="button" onClick={() => setOffset(offset - 1)} className="inline-flex size-9 items-center justify-center rounded-control font-bold ring-1 ring-inset ring-line-strong">
+        −<span className="sr-only">Mover a la izquierda</span>
+      </button>
+      <span className="w-12 text-center font-bold tabular-nums">{offset} mm</span>
+      <button type="button" onClick={() => setOffset(offset + 1)} className="inline-flex size-9 items-center justify-center rounded-control font-bold ring-1 ring-inset ring-line-strong">
+        +<span className="sr-only">Mover a la derecha</span>
+      </button>
+    </div>
+  );
+}

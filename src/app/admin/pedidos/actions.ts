@@ -1,8 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { sendAutomaticNotification, sendForStatus } from "@/services/notifications.service";
+import type { NotificationKind } from "@/lib/whatsapp/messages";
 import { z } from "zod";
 import { authorizeAction } from "@/lib/auth";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseMoneyInput } from "@/lib/money";
 import {
   approvePayment,
@@ -30,7 +34,10 @@ export async function approvePaymentAction(orderId: string, paymentId: string): 
   if ("error" in auth) return { error: auth.error };
   if (!uuid.safeParse(paymentId).success || !uuid.safeParse(orderId).success) return { error: "Datos no válidos." };
   const r = await approvePayment(paymentId);
-  return r.ok ? done(orderId, "Pago aprobado. El pedido pasó a cocina.") : { error: r.error };
+  if (!r.ok) return { error: r.error };
+  // Con la API de WhatsApp configurada, el cliente recibe el aviso solo
+  after(() => sendAutomaticNotification(orderId, "preparing"));
+  return done(orderId, "Pago aprobado. El pedido pasó a cocina. Avisa al cliente abajo.");
 }
 
 export async function rejectPaymentAction(_prev: OpState, formData: FormData): Promise<OpState> {
@@ -64,7 +71,10 @@ export async function advanceOrderAction(orderId: string, status: OrderStatus): 
   if ("error" in auth) return { error: auth.error };
   if (!uuid.safeParse(orderId).success || !NEXT.includes(status)) return { error: "Datos no válidos." };
   const r = await setOrderStatus(orderId, status);
-  return r.ok ? done(orderId, "Estado actualizado.") : { error: r.error };
+  if (!r.ok) return { error: r.error };
+  after(() => sendForStatus(orderId, status));
+  const notify = status === "out_for_delivery" || status === "ready";
+  return done(orderId, notify ? "Estado actualizado. Avisa al cliente abajo." : "Estado actualizado.");
 }
 
 export async function cancelOrderAction(_prev: OpState, formData: FormData): Promise<OpState> {
@@ -85,4 +95,19 @@ export async function reopenPaymentAction(orderId: string, methodId: string): Pr
   if (!uuid.safeParse(orderId).success || !uuid.safeParse(methodId).success) return { error: "Datos no válidos." };
   const r = await createPaymentForOrder(orderId, methodId);
   return r.ok ? done(orderId, "Nuevo pago abierto. El cliente puede volver a pagar desde su enlace.") : { error: r.error };
+}
+
+const KINDS = ["order_received", "preparing", "out_for_delivery", "ready_for_pickup", "feedback"] as const;
+
+/** El personal pulsó «Enviar por WhatsApp»: queda registrado quién y cuándo. */
+export async function markNotificationSent(orderId: string, kind: NotificationKind): Promise<OpState> {
+  const auth = await authorizeAction(["admin", "cashier"]);
+  if ("error" in auth) return { error: auth.error };
+  if (!uuid.safeParse(orderId).success || !(KINDS as readonly string[]).includes(kind)) return { error: "Datos no válidos." };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("order_notifications").insert({ order_id: orderId, kind, channel: "whatsapp_link" });
+  if (error) return { error: "No se pudo registrar el aviso." };
+  revalidatePath(`/admin/pedidos/${orderId}`);
+  revalidatePath("/admin/pedidos");
+  return { ok: true };
 }
