@@ -1,18 +1,17 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { adminGroups, visibleAdminModules, type AdminModule } from "@/config/navigation";
-import { requireStaff } from "@/lib/auth";
+import { hasAnyRole, requireStaff } from "@/lib/auth";
+import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
+import { BigCount, DailyBars, MoneyLines, RankBars, StatTile } from "@/components/admin/stats/stats-ui";
+import { getDashboardStats } from "@/services/admin/stats.admin";
 import { getSiteSettings } from "@/services/site.service";
 import { getOrderingConfig } from "@/services/ordering.service";
 import { ROLE_LABELS } from "@/types/auth";
 
 export const metadata = { title: "Dashboard" };
 
-const groupOrder = Object.keys(adminGroups) as AdminModule["group"][];
 
 export default async function AdminDashboardPage() {
   const [staff, settings, ordering] = await Promise.all([requireStaff(), getSiteSettings(), getOrderingConfig()]);
-  const modules = visibleAdminModules(staff.roles);
 
   const checklist = [
     { done: !!settings.logo, label: "Subir el logotipo original", href: "/admin/configuracion" },
@@ -24,13 +23,15 @@ export default async function AdminDashboardPage() {
   ];
   const pending = checklist.filter((c) => !c.done);
 
+  const canSell = hasAnyRole(staff, ["admin", "cashier"]);
+  const stats = await getDashboardStats();
+
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-10">
+    <div className="mx-auto flex max-w-6xl flex-col gap-8">
+      <AutoRefresh seconds={60} />
       <header className="flex flex-col gap-2">
         <h1 className="display text-6xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
-        <p className="text-fg-muted">
-          {staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Los pedidos nuevos y los pagos por verificar están en Pedidos.
-        </p>
+        <p className="text-fg-muted">{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Datos actualizados cada minuto.</p>
       </header>
 
       {staff.roles.includes("admin") && pending.length > 0 && (
@@ -53,30 +54,105 @@ export default async function AdminDashboardPage() {
         </section>
       )}
 
-      {groupOrder.map((group) => {
-        const items = modules.filter((m) => m.group === group);
-        if (!items.length) return null;
-        return (
-          <section key={group} aria-labelledby={`g-${group}`} className="flex flex-col gap-3">
-            <h2 id={`g-${group}`} className="display text-3xl">
-              {adminGroups[group]}
-            </h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((m) => (
-                <li key={m.slug}>
-                  <Link href={`/admin/${m.slug}`} className="flex h-full flex-col gap-2 rounded-card bg-surface p-4 ring-1 ring-line hover:ring-gold/60">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-fg">{m.label}</span>
-                      {m.status === "ready" ? <Badge tone="success">Activo</Badge> : <Badge>Etapa {m.stage}</Badge>}
-                    </span>
-                    <span className="text-sm leading-relaxed text-fg-muted">{m.description}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {stats && (
+        <>
+          <section aria-labelledby="ahora" className="flex flex-col gap-3">
+            <h2 id="ahora" className="display text-3xl">Ahora</h2>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {canSell && (
+                <StatTile label="Dicen que pagaron" hint="Pagos por verificar" href="/admin/pagos" tone={stats.live.reportedPaid > 0 ? "alert" : undefined}>
+                  <BigCount value={stats.live.reportedPaid} />
+                </StatTile>
+              )}
+              {canSell && (
+                <StatTile label="Esperando pago" href="/admin/pedidos?vista=pago">
+                  <BigCount value={stats.live.awaitingPayment} />
+                </StatTile>
+              )}
+              <StatTile label="En cocina" href="/admin/pedidos?vista=cocina">
+                <BigCount value={stats.live.inKitchen} />
+              </StatTile>
+              <StatTile label="Listos o en camino" href="/admin/pedidos?vista=cocina">
+                <BigCount value={stats.live.onTheWay} />
+              </StatTile>
+            </div>
           </section>
-        );
-      })}
+
+          {canSell && (
+            <>
+              <section aria-labelledby="hoy" className="flex flex-col gap-3">
+                <h2 id="hoy" className="display text-3xl">Hoy</h2>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <StatTile label="Ventas de hoy" hint="Pagos aprobados">
+                    <MoneyLines value={stats.today.revenue} />
+                  </StatTile>
+                  <StatTile label="Pedidos vendidos">
+                    <BigCount value={stats.today.sold} />
+                  </StatTile>
+                  <StatTile label="Pedidos recibidos" hint="Incluye los que esperan pago">
+                    <BigCount value={stats.today.orders} />
+                  </StatTile>
+                  <StatTile label="Ticket promedio">
+                    <MoneyLines value={stats.today.avgTicket} size="md" />
+                  </StatTile>
+                </div>
+              </section>
+
+              <section aria-labelledby="mes" className="flex flex-col gap-3">
+                <h2 id="mes" className="display text-3xl">Últimos 30 días</h2>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <StatTile label="Ventas" hint="USD y Bs. por separado">
+                    <MoneyLines value={stats.month.revenue} />
+                  </StatTile>
+                  <StatTile label="Pedidos vendidos" hint={`${stats.month.cancelled} cancelados de ${stats.month.orders} recibidos`}>
+                    <BigCount value={stats.month.sold} />
+                  </StatTile>
+                  <StatTile label="Clientes distintos" hint="Por número de teléfono">
+                    <BigCount value={stats.month.customers} />
+                  </StatTile>
+                  <StatTile label="Ticket promedio">
+                    <MoneyLines value={stats.month.avgTicket} size="md" />
+                  </StatTile>
+                </div>
+
+                <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+                  <div className="flex flex-col gap-3 rounded-card bg-surface p-5 ring-1 ring-line">
+                    <h3 className="font-bold">Pedidos vendidos por día · últimos 14 días</h3>
+                    <DailyBars data={stats.daily} />
+                  </div>
+                  <div className="flex flex-col gap-3 rounded-card bg-surface p-5 ring-1 ring-line">
+                    <h3 className="font-bold">Platos más vendidos</h3>
+                    <RankBars items={stats.topProducts.map((p) => ({ name: p.name, value: p.quantity }))} unit="uds." />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="flex flex-col gap-3 rounded-card bg-surface p-5 ring-1 ring-line">
+                    <h3 className="font-bold">Métodos de pago</h3>
+                    <RankBars items={stats.paymentMethods.map((m) => ({ name: m.name, value: m.count }))} unit="pedidos" />
+                  </div>
+                  <div className="flex flex-col gap-3 rounded-card bg-surface p-5 ring-1 ring-line">
+                    <h3 className="font-bold">Entrega</h3>
+                    <RankBars items={[{ name: "Delivery", value: stats.month.delivery }, { name: "Retiro en el local", value: stats.month.pickup }].filter((x) => x.value > 0)} unit="pedidos" />
+                  </div>
+                  <div className="flex flex-col gap-2 rounded-card bg-surface p-5 ring-1 ring-line">
+                    <h3 className="font-bold">Menú</h3>
+                    <p className="text-sm text-fg-muted">
+                      <span className="text-2xl font-extrabold tabular-nums text-fg">{stats.catalog.available}</span> de {stats.catalog.products} platos disponibles hoy
+                    </p>
+                    <p className="text-sm text-fg-muted">{stats.catalog.categories} categorías visibles</p>
+                    {staff.roles.includes("admin") && (
+                      <Link href="/admin/productos" className="mt-auto text-sm font-bold text-gold hover:underline">
+                        Ir a Productos
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }
