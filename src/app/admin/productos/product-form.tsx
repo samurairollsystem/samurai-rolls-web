@@ -11,6 +11,7 @@ import {
   TextField,
   type FormState,
 } from "@/components/admin/form/fields";
+import { FormResetBoundary, GuardedForm } from "@/components/admin/form/form-guard";
 import { MediaListPicker } from "@/components/admin/media/media-picker";
 import { Button } from "@/components/ui/button";
 import { centsToInput } from "@/lib/money";
@@ -31,7 +32,16 @@ type Props = {
   defaultCategoryId?: string;
 };
 
-export function ProductForm({ kind, product, categories, assets: initialAssets, items = [], created, defaultCategoryId }: Props) {
+/** Formulario de plato o combo, con aviso de cambios sin guardar y «Cancelar». */
+export function ProductForm(props: Props) {
+  return (
+    <FormResetBoundary>
+      <ProductFormInner {...props} />
+    </FormResetBoundary>
+  );
+}
+
+function ProductFormInner({ kind, product, categories, assets: initialAssets, items = [], created, defaultCategoryId }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, created ? { ok: true } : {});
   const [assets, setAssets] = useState(initialAssets);
   const [slugTouched, setSlugTouched] = useState(!!product);
@@ -39,9 +49,10 @@ export function ProductForm({ kind, product, categories, assets: initialAssets, 
   const [slug, setSlug] = useState(product?.slug ?? "");
   const e = state.fieldErrors ?? {};
   const noun = kind === "combo" ? "combo" : "producto";
+  const listHref = kind === "combo" ? "/admin/combos" : "/admin/productos";
 
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <GuardedForm action={action} state={state} backHref={listHref} backLabel={kind === "combo" ? "Volver a combos" : "Volver a productos"} className="flex flex-col gap-8">
       <input type="hidden" name="id" value={product?.id ?? ""} />
       <input type="hidden" name="kind" value={kind} />
 
@@ -132,7 +143,7 @@ export function ProductForm({ kind, product, categories, assets: initialAssets, 
       </FormSection>
 
       <FormFooter pending={pending} state={state} label={product ? "Guardar cambios" : `Crear ${noun}`} savedText="Guardado. Ya se ve en la tienda." />
-    </form>
+    </GuardedForm>
   );
 }
 

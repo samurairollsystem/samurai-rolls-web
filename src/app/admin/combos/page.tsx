@@ -5,6 +5,8 @@ import { ImageOff } from "lucide-react";
 import { SectionTabs } from "@/components/admin/section-tabs";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Suspense } from "react";
+import { RememberListUrl } from "@/components/admin/back-link";
 import { requireStaff } from "@/lib/auth";
 import { formatCents } from "@/lib/money";
 import { listAdminProducts } from "@/services/admin/catalog.admin";
@@ -17,6 +19,9 @@ export default async function CombosPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <Suspense fallback={null}>
+        <RememberListUrl />
+      </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="display text-6xl">Productos</h1>

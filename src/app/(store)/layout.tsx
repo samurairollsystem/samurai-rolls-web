@@ -23,7 +23,8 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
       ordersEnabled={ordering.ordersEnabled}
       currencies={ordering.currencies}
       defaultCurrency={ordering.defaultCurrency}
-      whatsappLink={whatsapp}
+      whatsappPhone={settings.whatsapp}
+      businessName={settings.businessName}
     >
       <a
         href="#contenido"
@@ -32,7 +33,7 @@ export default async function StoreLayout({ children }: LayoutProps<"/">) {
         Ir al contenido
       </a>
       <StoreHeader
-        settings={{ businessName: settings.businessName, tagline: settings.tagline, whatsapp: settings.whatsapp }}
+        settings={{ businessName: settings.businessName, tagline: settings.tagline, whatsapp: settings.whatsapp, logo: settings.logo }}
         categories={categories.map(({ id, slug, name }) => ({ id, slug, name }))}
       />
       <main id="contenido" className="flex-1">

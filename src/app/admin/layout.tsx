@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { KeyRound, LogOut } from "lucide-react";
 import { AdminMobileNav, AdminSidebarNav } from "@/components/admin/admin-nav";
+import { UnsavedChangesProvider } from "@/components/admin/form/form-guard";
 import { SetupNotice } from "@/components/admin/setup-notice";
+import { environmentTitlePrefix } from "@/config/environment";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { requireStaff } from "@/lib/auth";
 import { getPublicEnv } from "@/lib/env";
@@ -11,8 +13,9 @@ import { getSiteSettings } from "@/services/site.service";
 import { ROLE_LABELS } from "@/types/auth";
 import { signOut } from "../login/actions";
 
+/** El panel nunca se indexa; en pruebas/desarrollo el título lleva el prefijo del entorno. */
 export const metadata: Metadata = {
-  title: { default: "Panel", template: "%s · Panel" },
+  title: { default: `${environmentTitlePrefix()}Panel`, template: `${environmentTitlePrefix()}%s · Panel` },
   robots: { index: false, follow: false },
 };
 
@@ -26,65 +29,44 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
     getSiteSettings(),
   ]);
 
+  const account = `${staff.fullName || staff.email} · ${staff.roles.map((r) => ROLE_LABELS[r]).join(", ")}`;
+  const accountLinks = (
+    <div className="flex flex-col gap-1">
+      <Link href="/" target="_blank" className="inline-flex min-h-11 items-center rounded-control px-2 text-fg-muted hover:bg-surface-2 hover:text-fg">
+        Ver tienda
+      </Link>
+      <Link href="/cambiar-contrasena" className="inline-flex min-h-11 items-center gap-2 rounded-control px-2 text-fg-muted hover:bg-surface-2 hover:text-fg">
+        <KeyRound className="size-4" aria-hidden /> Cambiar contraseña
+      </Link>
+      <form action={signOut}>
+        <button type="submit" className="inline-flex min-h-11 w-full items-center gap-2 rounded-control px-2 text-left text-fg-muted hover:bg-surface-2 hover:text-fg">
+          <LogOut className="size-4" aria-hidden /> Cerrar sesión
+        </button>
+      </form>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-full flex-1 flex-col md:flex-row">
-      <aside className="border-b border-line bg-surface md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 md:px-5 md:py-6">
-          <BrandMark settings={settings} href="/admin" />
-          <div className="flex gap-2 md:hidden">
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex h-10 items-center rounded-control px-3 text-sm font-bold text-fg-muted ring-1 ring-inset ring-line-strong"
-            >
-              Tienda
-            </Link>
-            <Link
-              href="/cambiar-contrasena"
-              className="inline-flex size-10 items-center justify-center rounded-control text-fg-muted ring-1 ring-inset ring-line-strong"
-            >
-              <KeyRound className="size-4" aria-hidden />
-              <span className="sr-only">Cambiar contraseña</span>
-            </Link>
-            <form action={signOut}>
-              <button
-                type="submit"
-                className="inline-flex size-10 items-center justify-center rounded-control text-fg-muted ring-1 ring-inset ring-line-strong"
-              >
-                <LogOut className="size-4" aria-hidden />
-                <span className="sr-only">Cerrar sesión</span>
-              </button>
-            </form>
+    <UnsavedChangesProvider>
+      <div className="flex min-h-full flex-1 flex-col md:flex-row">
+        <aside className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur md:h-dvh md:w-64 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r md:bg-surface">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-5 md:py-6">
+            <BrandMark settings={settings} href="/admin" />
           </div>
-        </div>
-        <div className="md:hidden">
-          <AdminMobileNav roles={staff.roles} />
-        </div>
-        <div className="hidden flex-col gap-8 px-2 pb-8 md:flex">
-          <AdminSidebarNav roles={staff.roles} />
-          <div className="flex flex-col gap-2 border-t border-line px-3 pt-4 text-xs text-fg-subtle">
-            <span className="truncate text-fg-muted">
-              {staff.fullName || staff.email}
-            </span>
-            <span>{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")}</span>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-              <Link href="/" target="_blank" className="hover:text-fg">
-                Ver tienda
-              </Link>
-              <Link href="/cambiar-contrasena" className="hover:text-fg">
-                Cambiar contraseña
-              </Link>
-              <form action={signOut}>
-                <button type="submit" className="hover:text-fg">
-                  Cerrar sesión
-                </button>
-              </form>
+          <div className="md:hidden">
+            <AdminMobileNav roles={staff.roles} account={account} footer={accountLinks} />
+          </div>
+          <div className="hidden flex-col gap-8 px-2 pb-8 md:flex">
+            <AdminSidebarNav roles={staff.roles} />
+            <div className="flex flex-col gap-2 border-t border-line px-3 pt-4 text-sm">
+              <span className="truncate text-xs text-fg-subtle">{account}</span>
+              {accountLinks}
             </div>
           </div>
-        </div>
-      </aside>
-      <main className="flex-1 px-5 py-8 sm:px-8">{children}</main>
-    </div>
+        </aside>
+        <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">{children}</main>
+      </div>
+    </UnsavedChangesProvider>
   );
 }
 

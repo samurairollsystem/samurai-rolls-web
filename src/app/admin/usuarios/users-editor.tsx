@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { TextField, type FormState } from "@/components/admin/form/fields";
+import { PasswordField, TextField, type FormState } from "@/components/admin/form/fields";
+import { GuardedCancelButton, GuardedForm } from "@/components/admin/form/form-guard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { StaffUser } from "@/services/admin/users.admin";
-import type { StaffRole } from "@/types/auth";
+import { ROLE_LABELS, type StaffRole } from "@/types/auth";
 import { createStaffUser, resetStaffPassword, setStaffActive, updateStaffRoles } from "./actions";
 
 const ROLE_OPTIONS: { role: StaffRole; label: string; detail: string }[] = [
@@ -13,7 +14,6 @@ const ROLE_OPTIONS: { role: StaffRole; label: string; detail: string }[] = [
   { role: "kitchen", label: "Cocina", detail: "Pedidos en cocina e impresión de comandas." },
   { role: "admin", label: "Administrador", detail: "Todo el panel, incluidos usuarios y ajustes." },
 ];
-const LABEL: Record<StaffRole, string> = { admin: "Administrador", cashier: "Vendedor / Caja", kitchen: "Cocina", driver: "Repartidor" };
 const when = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", day: "2-digit", month: "short", hour: "numeric", minute: "2-digit" });
 
 function RoleChecks({ selected, error }: { selected: StaffRole[]; error?: string }) {
@@ -47,53 +47,56 @@ function CreateUserForm({ onDone }: { onDone: () => void }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createStaffUser, {});
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-4">
+      <h2 className="text-lg font-bold">Nuevo usuario</h2>
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField label="Nombre" name="fullName" required maxLength={120} placeholder="Cajero 1" error={e.fullName} />
         <TextField label="Correo (usuario para entrar)" name="email" type="email" required autoComplete="off" error={e.email} />
-        <TextField label="Contraseña inicial" name="password" type="text" required minLength={12} autoComplete="new-password" error={e.password} hint="Mínimo 12 caracteres. Entrégasela en persona; podrá cambiarla." />
+        <PasswordField label="Contraseña inicial" name="password" required minLength={12} maxLength={72} autoComplete="new-password" error={e.password} hint="Mínimo 12 caracteres. Entrégasela en persona; podrá cambiarla." />
       </div>
       <RoleChecks selected={["cashier"]} error={e.roles} />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} aria-busy={pending}>
           {pending ? "Creando…" : "Crear usuario"}
         </Button>
-        <Button variant="ghost" onClick={onDone}>
-          Cerrar
-        </Button>
+        <GuardedCancelButton onDone={onDone}>{state.ok ? "Cerrar" : "Cancelar"}</GuardedCancelButton>
         <Msg state={state} pending={pending} ok="Usuario creado. Ya puede entrar con su correo y la contraseña inicial." />
       </div>
-    </form>
+    </GuardedForm>
   );
 }
 
 function EditUser({ user, onDone }: { user: StaffUser; onDone: () => void }) {
   const [roles, rolesAction, rolesPending] = useActionState<FormState, FormData>(updateStaffRoles, {});
-  const [pw, pwAction, pwPending] = useActionState<FormState, FormData>(resetStaffPassword, {});
+  const [pwCount, setPwCount] = useState(0);
+  const [pw, pwAction, pwPending] = useActionState<FormState, FormData>(async (prev: FormState, fd: FormData) => {
+    const result = await resetStaffPassword(prev, fd);
+    if (result.ok) setPwCount((n) => n + 1);
+    return result;
+  }, {});
   return (
     <div className="flex flex-col gap-5">
-      <form action={rolesAction} className="flex flex-col gap-4">
+      <GuardedForm action={rolesAction} state={roles} className="flex flex-col gap-4">
         <input type="hidden" name="userId" value={user.id} />
         <TextField label="Nombre" name="fullName" defaultValue={user.fullName} maxLength={120} className="max-w-sm" />
         <RoleChecks selected={user.roles} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={rolesPending}>
+          <Button type="submit" disabled={rolesPending} aria-busy={rolesPending}>
             {rolesPending ? "Guardando…" : "Guardar"}
           </Button>
-          <Button variant="ghost" onClick={onDone}>
-            Cerrar
-          </Button>
+          <GuardedCancelButton onDone={onDone}>Cerrar</GuardedCancelButton>
           <Msg state={roles} pending={rolesPending} ok="Guardado. Verá su nuevo menú al recargar el panel." />
         </div>
-      </form>
-      <form action={pwAction} className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
+      </GuardedForm>
+      {/* key: tras cambiarla con éxito, el campo se vacía (la clave no queda en pantalla) */}
+      <GuardedForm key={pw.ok ? `ok-${pwCount}` : "pw"} action={pwAction} state={pw} className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
         <input type="hidden" name="userId" value={user.id} />
-        <TextField label="Nueva contraseña" name="password" type="text" minLength={12} autoComplete="new-password" className="w-64" />
-        <Button type="submit" variant="secondary" disabled={pwPending}>
+        <PasswordField label="Nueva contraseña" name="password" minLength={12} maxLength={72} autoComplete="new-password" className="w-full sm:w-72" hint="Mínimo 12 caracteres." />
+        <Button type="submit" variant="secondary" disabled={pwPending} aria-busy={pwPending}>
           {pwPending ? "Cambiando…" : "Cambiar contraseña"}
         </Button>
         <Msg state={pw} pending={pwPending} ok="Contraseña cambiada." />
-      </form>
+      </GuardedForm>
     </div>
   );
 }
@@ -129,7 +132,7 @@ function ActiveToggle({ user }: { user: StaffUser }) {
   );
 }
 
-export function UsersEditor({ users, myId }: { users: StaffUser[]; myId: string }) {
+export function UsersEditor({ users, myId, emptyText }: { users: StaffUser[]; myId: string; emptyText: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
@@ -142,6 +145,7 @@ export function UsersEditor({ users, myId }: { users: StaffUser[]; myId: string 
           Nuevo usuario
         </Button>
       )}
+      {users.length === 0 && <p className="rounded-panel bg-surface p-6 text-fg-muted ring-1 ring-line">{emptyText}</p>}
       <ul className="flex flex-col gap-3">
         {users.map((u) => (
           <li key={u.id} className={editing === u.id ? "rounded-panel bg-surface p-5 ring-1 ring-gold" : "rounded-panel bg-surface p-4 ring-1 ring-line"}>
@@ -156,7 +160,7 @@ export function UsersEditor({ users, myId }: { users: StaffUser[]; myId: string 
                 </span>
               </span>
               <span className="flex flex-wrap gap-1">
-                {!u.active ? <Badge tone="danger">Desactivado</Badge> : u.roles.length === 0 ? <Badge tone="warning">Sin rol</Badge> : u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "gold" : "neutral"}>{LABEL[r]}</Badge>)}
+                {!u.active ? <Badge tone="danger">Desactivado</Badge> : u.roles.length === 0 ? <Badge tone="warning">Sin rol</Badge> : u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "gold" : "neutral"}>{ROLE_LABELS[r]}</Badge>)}
               </span>
               {u.id !== myId && (
                 <span className="flex flex-wrap gap-2">

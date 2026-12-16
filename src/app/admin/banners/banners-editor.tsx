@@ -6,6 +6,7 @@ import { useActionState, useEffect, useState } from "react";
 import { CheckboxField, SelectField, TextField, type FormState } from "@/components/admin/form/fields";
 import { MediaPicker } from "@/components/admin/media/media-picker";
 import { Badge } from "@/components/ui/badge";
+import { GuardedCancelButton, GuardedForm } from "@/components/admin/form/form-guard";
 import { Button } from "@/components/ui/button";
 import type { AdminBanner } from "@/services/admin/catalog.admin";
 import type { AdminMediaAsset } from "@/services/admin/media.admin";
@@ -29,7 +30,7 @@ function BannerForm({ banner, assets, onAssetsChange, onDone }: { banner?: Admin
   }, [state]);
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={banner?.id ?? ""} />
       <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
         <div className="flex flex-col gap-1">
@@ -50,12 +51,10 @@ function BannerForm({ banner, assets, onAssetsChange, onDone }: { banner?: Admin
         <Button type="submit" disabled={pending}>
           {pending ? "Guardando…" : banner ? "Guardar banner" : "Crear banner"}
         </Button>
-        <Button variant="ghost" onClick={onDone}>
-          Cancelar
-        </Button>
+        <GuardedCancelButton onDone={onDone} />
         {state.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
       </div>
-    </form>
+    </GuardedForm>
   );
 }
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { FormFooter } from "@/components/admin/form/fields";
+import { FormResetBoundary, GuardedForm } from "@/components/admin/form/form-guard";
 import { MediaPicker } from "@/components/admin/media/media-picker";
-import { Button } from "@/components/ui/button";
 import type { AdminMediaAsset } from "@/services/admin/media.admin";
 import type { SiteSettings } from "@/types/site";
 import { saveSiteSettings, type SettingsState } from "./actions";
@@ -24,7 +25,18 @@ function Field({ label, name, defaultValue, error, hint, ...rest }: {
   );
 }
 
-export function SettingsForm({ settings, assets: initialAssets }: { settings: SiteSettings; assets: AdminMediaAsset[] }) {
+type Props = { settings: SiteSettings; assets: AdminMediaAsset[] };
+
+/** Marca y contacto, con aviso de cambios sin guardar y «Cancelar». */
+export function SettingsForm(props: Props) {
+  return (
+    <FormResetBoundary>
+      <SettingsFormInner {...props} />
+    </FormResetBoundary>
+  );
+}
+
+function SettingsFormInner({ settings, assets: initialAssets }: Props) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSiteSettings, {});
   const [assets, setAssets] = useState(initialAssets);
   const addAsset = (a: AdminMediaAsset) => setAssets((prev) => [a, ...prev]);
@@ -32,7 +44,7 @@ export function SettingsForm({ settings, assets: initialAssets }: { settings: Si
   const hoursText = settings.openingHours.map((h) => `${h.days} | ${h.hours}`).join("\n");
 
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-8">
       {!settings.contactConfirmed && (
         <p className="rounded-card bg-warning-soft p-4 text-sm text-warning">
           Los datos de contacto son los iniciales tomados de Instagram (@samurairoll_ccs) y están pendientes de confirmar. Revísalos y
@@ -43,7 +55,7 @@ export function SettingsForm({ settings, assets: initialAssets }: { settings: Si
       <section className="flex flex-col gap-5 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
         <h2 className="display text-3xl">Identidad</h2>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <MediaPicker name="logoId" label="Logotipo" hint="PNG con fondo transparente, sin recortes. Se muestra sin deformar." assets={assets} onAssetsChange={addAsset} defaultFolder="brand-assets" initialId={settings.logo?.id ?? null} fit="contain" />
+          <MediaPicker name="logoId" label="Logotipo" hint="PNG transparente, sin recortes. Si es cuadrado (un emblema) también se usa en el encabezado; si es vertical u horizontal, el encabezado usa el emblema oficial y este logo va en el pie de página." assets={assets} onAssetsChange={addAsset} defaultFolder="brand-assets" initialId={settings.logo?.id ?? null} fit="contain" />
           <MediaPicker name="faviconId" label="Favicon" hint="Cuadrado, PNG de al menos 512 × 512 px." assets={assets} onAssetsChange={addAsset} defaultFolder="brand-assets" initialId={settings.favicon?.id ?? null} fit="contain" />
           <MediaPicker name="heroImageId" label="Foto de portada" hint="Vertical u horizontal, mínimo 1600 px de ancho." assets={assets} onAssetsChange={addAsset} defaultFolder="homepage-media" initialId={settings.heroImage?.id ?? null} aspect="aspect-[4/5]" />
           <MediaPicker name="brandImageId" label="Foto de la sección de marca" assets={assets} onAssetsChange={addAsset} defaultFolder="homepage-media" initialId={settings.brandImage?.id ?? null} aspect="aspect-[16/10]" />
@@ -83,13 +95,7 @@ export function SettingsForm({ settings, assets: initialAssets }: { settings: Si
         </div>
       </section>
 
-      <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-bg/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Guardando…" : "Guardar cambios"}
-        </Button>
-        {state.ok && !pending && <p role="status" className="text-sm text-success">Cambios guardados. Ya se ven en la tienda.</p>}
-        {state.error && !pending && <p role="alert" className="text-sm text-danger">{state.error}</p>}
-      </div>
-    </form>
+      <FormFooter pending={pending} state={state} label="Guardar cambios" savedText="Cambios guardados. Ya se ven en la tienda." />
+    </GuardedForm>
   );
 }

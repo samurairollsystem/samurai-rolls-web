@@ -3,6 +3,8 @@ import Link from "next/link";
 import { OrderList } from "@/components/admin/orders/order-list";
 import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
 import { after } from "next/server";
+import { Suspense } from "react";
+import { RememberListUrl } from "@/components/admin/back-link";
 import { hasAnyRole, requireStaff } from "@/lib/auth";
 import { isWhatsAppApiEnabled } from "@/integrations/whatsapp/cloud-api";
 import { listFeedbackDue, sendDueFeedback } from "@/services/notifications.service";
@@ -33,6 +35,9 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <Suspense fallback={null}>
+        <RememberListUrl />
+      </Suspense>
       <AutoRefresh />
       <header className="flex flex-col gap-2">
         <h1 className="display text-6xl">Pedidos</h1>

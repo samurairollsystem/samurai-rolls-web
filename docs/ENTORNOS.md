@@ -28,11 +28,13 @@ Ningún cambio llega a la tienda real sin pasar antes por el entorno de pruebas.
 ## Configuración inicial (una sola vez)
 
 ### 0. Activar la verificación automática de GitHub
-El archivo viene en `docs\ci\verificar.yml` y GitHub solo lo lee desde `.github\workflows\`. En PowerShell, dentro de la carpeta del proyecto:
+El workflow viene en `docs\ci\ci.yml` y GitHub solo lo lee desde `.github\workflows\`. En PowerShell, dentro de la carpeta del proyecto:
 ```powershell
 New-Item -ItemType Directory -Force .github\workflows | Out-Null
-Move-Item docs\ci\verificar.yml .github\workflows\verificar.yml
+Move-Item docs\ci\ci.yml .github\workflows\ci.yml
+Remove-Item docs\ci\verificar.yml
 ```
+Al subirlo, aparece en la pestaña **Actions** del repositorio y corre lint, tipos, pruebas unitarias, pruebas de la base de datos y build.
 
 ### 1. Crear la rama `staging`
 Doble clic en **`preparar-entorno-pruebas.cmd`**. Crea `staging` a partir de `main`, la sube a GitHub y te deja trabajando en ella.
@@ -84,7 +86,8 @@ Hoy tus tres variables de Supabase valen para **Production y Preview**, así que
 | `SUPABASE_SECRET_KEY` | `sb_secret_…` de pruebas (marca **Sensitive**) | Preview → `staging` |
 | `SETUP_TOKEN` | Un token largo, **temporal** | Preview → `staging` |
 
-3. Variables que deben quedar **solo en Production**: `CRON_SECRET`, `WHATSAPP_*` y `NEXT_PUBLIC_SITE_URL` si existen. En pruebas el código ya bloquea WhatsApp, pero así no hay claves reales donde no hacen falta.
+3. Variables que deben quedar **solo en Production**: `CRON_SECRET`, `WHATSAPP_*` y `NEXT_PUBLIC_SITE_URL` si existen. En pruebas el código ya bloquea WhatsApp y nunca genera enlaces al dominio real, pero así no hay claves reales donde no hacen falta.
+4. *(Opcional)* Si quieres que los enlaces de seguimiento de pruebas usen tu dominio fijo de pruebas, crea `NEXT_PUBLIC_SITE_URL=https://samurai-rolls-pruebas.vercel.app` **solo** en Preview → `staging`. Si por error pones ahí el dominio de producción, el código lo ignora.
 
 **c) Desplegar con las variables nuevas**
 Las variables no se aplican a despliegues ya hechos. Haz cualquier `subir-cambios.cmd` en `staging`, o en **Deployments** abre el último de `staging` → **⋯ → Redeploy**.
@@ -112,7 +115,7 @@ Tu `.env.local` hoy apunta a la base **real**: lo que hagas en `localhost:3000` 
 3. **Prueba** en `samurai-rolls-pruebas.vercel.app`: compra de punta a punta, panel, impresión, desde el teléfono.
 4. **Publica:** doble clic en `publicar-produccion.cmd`. El script:
    - comprueba que estés en `staging` y sin cambios sueltos;
-   - ejecuta `npm run check` (lint, tipos, pruebas de la base de datos y build). **Si algo falla, no publica nada**;
+   - ejecuta `npm run check` (lint, tipos, pruebas unitarias, pruebas de la base de datos y build). **Si algo falla, no publica nada**;
    - te muestra los commits que van a salir y pide que escribas `SI`;
    - une `staging` en `main` y lo sube. Vercel actualiza la tienda real;
    - te deja otra vez en `staging`, al día.
@@ -140,12 +143,38 @@ Solo para algo crítico que no puede esperar. `subir-cambios.cmd` estando en `ma
 | `production` | `production` |
 | `preview` | `staging` |
 | sin Vercel, `next dev` | `development` |
+| sin Vercel, `next build && next start` | `production` |
 
-Puedes forzarlo con `APP_ENV=staging` en `.env.local`, por ejemplo para ver la franja en tu PC.
+Puedes forzarlo con `APP_ENV=staging` (o `development`) en `.env.local`, por ejemplo para ver la franja de pruebas en tu PC.
 
-Lo que cambia:
-- `src/components/layout/environment-banner.tsx`: franja de aviso, solo en staging.
-- `src/app/layout.tsx`: prefijo `[PRUEBAS]` en el título y `noindex`.
-- `src/integrations/whatsapp/cloud-api.ts`: la API de WhatsApp solo envía en producción. Para probar plantillas a propósito, usa `WHATSAPP_ALLOW_NON_PRODUCTION=1` y **un número tuyo**.
-- `src/services/notifications.service.ts`: en staging, los enlaces de seguimiento apuntan a la URL de la rama `staging` (`VERCEL_BRANCH_URL`), nunca a la tienda real.
-- `.github/workflows/verificar.yml`: verificación automática en GitHub (lint, tipos, pruebas de BD y build).
+**Configuración ambigua.** Si `APP_ENV` o `VERCEL_ENV` tienen un valor desconocido, o si `APP_ENV=production` aparece en un despliegue Preview, el entorno se considera **ambiguo**: la app se muestra como pruebas (franja, `[PRUEBAS]`, sin indexar) y **bloquea WhatsApp**. Nunca se asume producción por error.
+
+| | Producción | Pruebas (staging) | Desarrollo (tu PC) |
+| --- | --- | --- | --- |
+| Franja superior | Ninguna | Dorada: «Entorno de pruebas» | Gris: «Desarrollo local» |
+| Título de la pestaña | Normal | `[PRUEBAS] …` | `[DEV] …` |
+| Buscadores | Se indexa | `noindex, nofollow` | `noindex, nofollow` |
+| WhatsApp automático | Activo si está configurado | **Bloqueado** | **Bloqueado** |
+| Enlaces de seguimiento | `NEXT_PUBLIC_SITE_URL` o dominio productivo | Dominio de pruebas, URL de la rama o del despliegue: **nunca** el de producción | `NEXT_PUBLIC_SITE_URL` o `http://localhost:PORT` |
+
+El panel nunca se indexa, en ningún entorno.
+
+### Probar WhatsApp de verdad fuera de producción
+Bloqueado por defecto. Para probar las plantillas a propósito hacen falta **las dos** variables (en `.env.local` o en Preview → `staging`):
+
+```
+WHATSAPP_ALLOW_NON_PRODUCTION=1
+WHATSAPP_TEST_RECIPIENTS=584140000000,584121111111
+```
+
+Solo se envía a esos números (con código de país; se ignoran espacios, `+` y guiones). A cualquier otro cliente, el envío se bloquea y queda registrado como fallido, sin guardar el número en los logs. Sin la lista, aunque pongas el `1`, sigue bloqueado. Si no hay envío automático, el panel ofrece el botón manual de WhatsApp como siempre.
+
+### Archivos involucrados
+- `src/config/environment.ts`: detección del entorno (normal y estricta).
+- `src/config/site-url.ts`: URL de los enlaces de seguimiento.
+- `src/integrations/whatsapp/send-policy.ts`: qué se puede enviar en cada entorno.
+- `src/integrations/whatsapp/cloud-api.ts`: aplica la política antes de cada envío.
+- `src/components/layout/environment-banner.tsx`: la franja, en el layout raíz (tienda y panel).
+- `src/app/layout.tsx` y `src/app/admin/layout.tsx`: prefijo del título y `noindex`.
+- `.github/workflows/ci.yml` (llega en `docs/ci/ci.yml`; ver paso 0): verificación automática (lint, tipos, pruebas unitarias, pruebas de BD y build).
+- `tests/environment.test.mjs`: pruebas de todo lo anterior (`npm run test:unit`).

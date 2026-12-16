@@ -50,7 +50,7 @@ export function StoreFooter({ settings }: { settings: SiteSettings }) {
           <ul className="flex flex-col gap-1 text-sm text-fg-muted">
             {[{ href: "/", label: "Inicio" }, ...storeNav].map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="inline-flex h-9 items-center transition-colors hover:text-gold">
+                <Link href={item.href} className="inline-flex h-10 items-center transition-colors hover:text-gold">
                   {item.label}
                 </Link>
               </li>

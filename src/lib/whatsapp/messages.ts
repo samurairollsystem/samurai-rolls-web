@@ -85,3 +85,32 @@ export function waLink(phone: string, text: string): string | null {
   const n = toWhatsAppNumber(phone);
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
 }
+
+// --- Pedido por WhatsApp desde el carrito (cuando no hay pedidos en línea) ---
+
+export type CartMessageLine = { name: string; quantity: number; notes?: string; lineCents: number | null };
+
+/**
+ * Mensaje prellenado con lo que hay en el carrito: platos, cantidades,
+ * notas para cocina y subtotal ESTIMADO. No incluye datos personales: el
+ * cliente los da en el chat. El restaurante confirma precio final y delivery.
+ */
+export function buildCartMessage(businessName: string, lines: CartMessageLine[], currency: CurrencyCode): string {
+  const items = lines
+    .filter((l) => l.quantity > 0)
+    .map((l) => {
+      const note = l.notes?.trim().replace(/\s+/g, " ").slice(0, 200);
+      return `• ${l.quantity} x ${l.name}${note ? `\n   Nota: ${note}` : ""}`;
+    });
+  if (items.length === 0) return `Hola ${businessName}, quisiera hacer un pedido.`;
+  const priced = lines.every((l) => l.lineCents !== null);
+  const subtotal = lines.reduce((sum, l) => sum + (l.lineCents ?? 0), 0);
+  return [
+    `Hola ${businessName}, quisiera hacer este pedido:`,
+    "",
+    ...items,
+    "",
+    priced ? `Subtotal estimado: ${formatCents(subtotal, currency)} (sin delivery)` : "Por favor, confírmenme el total.",
+    "¿Me confirman disponibilidad y total? ¡Gracias!",
+  ].join("\n");
+}

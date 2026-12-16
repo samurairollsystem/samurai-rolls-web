@@ -41,10 +41,11 @@ type Props = {
   ordersEnabled: boolean;
   currencies: CurrencyCode[];
   defaultCurrency: CurrencyCode;
-  whatsappLink: string | null;
+  whatsappPhone: string;
+  businessName: string;
 };
 
-export function CartUIProvider({ children, products, ordersEnabled, currencies, defaultCurrency, whatsappLink }: Props) {
+export function CartUIProvider({ children, products, ordersEnabled, currencies, defaultCurrency, whatsappPhone, businessName }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [toast, setToast] = useState<{ id: number; name: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -89,7 +90,8 @@ export function CartUIProvider({ children, products, ordersEnabled, currencies, 
         ordersEnabled={ordersEnabled}
         currencies={currencies}
         defaultCurrency={defaultCurrency}
-        whatsappLink={whatsappLink}
+        whatsappPhone={whatsappPhone}
+        businessName={businessName}
       />
       {/* Región viva siempre montada: los lectores de pantalla anuncian cada aviso */}
       <div

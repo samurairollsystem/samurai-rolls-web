@@ -11,12 +11,13 @@ import { storeNav } from "@/config/navigation";
 import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
 import { isActivePath } from "@/lib/paths";
 import { cn } from "@/lib/cn";
+import { useFocusTrap } from "@/lib/use-focus-trap";
 import { useCartCount } from "@/lib/cart/store";
 import type { Category } from "@/types/catalog";
 import type { SiteSettings } from "@/types/site";
 
 type Props = {
-  settings: Pick<SiteSettings, "businessName" | "tagline" | "whatsapp">;
+  settings: Pick<SiteSettings, "businessName" | "tagline" | "whatsapp" | "logo">;
   categories: Pick<Category, "id" | "slug" | "name">[];
 };
 
@@ -40,15 +41,14 @@ export function StoreHeader({ settings, categories }: Props) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Modal: foco atrapado (Tab/Shift+Tab), Escape cierra y el foco vuelve al botón «Abrir menú».
+  useFocusTrap(panelRef, open, { onEscape: () => setOpen(false) });
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panelRef.current?.querySelector<HTMLElement>("a, button")?.focus();
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prev;
     };
   }, [open]);
 
@@ -138,11 +138,14 @@ export function StoreHeader({ settings, categories }: Props) {
       {/* Portal a <body>: el backdrop-blur del header crearía un contexto que confina "fixed" */}
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menú">
-            <button type="button" aria-label="Cerrar menú" className="absolute inset-0 animate-[fade-in_200ms_ease-out] bg-black/70" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-50 md:hidden">
+            <button type="button" tabIndex={-1} aria-label="Cerrar menú" className="absolute inset-0 animate-[fade-in_200ms_ease-out] bg-black/70" onClick={() => setOpen(false)} />
             <div
               id="menu-movil"
               ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú"
               className="absolute inset-y-0 right-0 flex w-[min(22rem,88vw)] animate-[slide-in_280ms_var(--ease-out)] flex-col gap-8 overflow-y-auto border-l border-line bg-bg px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-5"
             >
               <div className="flex items-center justify-between">

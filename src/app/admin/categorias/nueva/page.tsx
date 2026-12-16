@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/admin/back-link";
 import { requireStaff } from "@/lib/auth";
 import { listMediaAssets } from "@/services/admin/media.admin";
 import { CategoryForm } from "../category-form";
@@ -12,9 +12,7 @@ export default async function NewCategoryPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <Link href="/admin/categorias" className="text-sm font-bold text-fg-muted hover:text-fg">
-          Categorías
-        </Link>
+        <BackLink href="/admin/categorias" label="Categorías" />
         <h1 className="display text-6xl">Nueva categoría</h1>
       </header>
       <CategoryForm assets={assets} />

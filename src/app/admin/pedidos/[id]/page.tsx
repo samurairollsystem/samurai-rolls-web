@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
 import { Badge } from "@/components/ui/badge";
 import { ExternalButtonLink } from "@/components/ui/button";
 import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
+import { BackLink } from "@/components/admin/back-link";
 import { hasAnyRole, requireStaff } from "@/lib/auth";
 import { formatCents } from "@/lib/money";
 import { getAdminOrder } from "@/services/admin/ordering.admin";
@@ -68,9 +68,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <AutoRefresh seconds={30} />
       <header className="flex flex-col gap-2">
-        <Link href="/admin/pedidos" className="text-sm font-bold text-fg-muted hover:text-fg">
-          Pedidos
-        </Link>
+        <BackLink href="/admin/pedidos" label="Pedidos" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="display text-6xl">{order.orderNumber}</h1>
           <Badge tone={order.status === "cancelled" ? "danger" : order.status === "pending_payment" ? "warning" : "gold"}>{ORDER_STATUS_LABELS[order.status]}</Badge>

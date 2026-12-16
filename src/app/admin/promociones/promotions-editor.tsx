@@ -7,6 +7,7 @@ import { ImageOff } from "lucide-react";
 import { CheckboxField, TextAreaField, TextField, type FormState } from "@/components/admin/form/fields";
 import { MediaPicker } from "@/components/admin/media/media-picker";
 import { Badge } from "@/components/ui/badge";
+import { GuardedCancelButton, GuardedForm } from "@/components/admin/form/form-guard";
 import { Button } from "@/components/ui/button";
 import { slugify } from "@/lib/slug";
 import type { AdminProductSummary, AdminPromotion } from "@/services/admin/catalog.admin";
@@ -51,7 +52,7 @@ function PromotionForm({
   }, [state]);
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={promo?.id ?? ""} />
       <div className="grid gap-6 sm:grid-cols-[12rem_1fr]">
         <MediaPicker name="imageId" label="Imagen" assets={assets} onAssetsChange={onAssetsChange} defaultFolder="promotional-banners" initialId={promo?.imageId ?? null} />
@@ -93,12 +94,10 @@ function PromotionForm({
         <Button type="submit" disabled={pending}>
           {pending ? "Guardando…" : promo ? "Guardar promoción" : "Crear promoción"}
         </Button>
-        <Button variant="ghost" onClick={onDone}>
-          Cancelar
-        </Button>
+        <GuardedCancelButton onDone={onDone} />
         {state.error && <p role="alert" className="text-sm text-danger">{state.error}</p>}
       </div>
-    </form>
+    </GuardedForm>
   );
 }
 

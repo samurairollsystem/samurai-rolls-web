@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { ButtonLink } from "@/components/ui/button";
+import { MessageCircle, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ButtonLink, ExternalButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ManagedImage } from "@/components/store/product-image";
 import { currencyConfig, type CurrencyCode } from "@/config/currency";
+import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
 import { cart } from "@/lib/cart/store";
+import { buildCartMessage } from "@/lib/whatsapp/messages";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import type { Product } from "@/types/catalog";
@@ -117,5 +119,40 @@ export function CartView({ products, currencies, defaultCurrency }: { products: 
         </Link>
       </aside>
     </div>
+  );
+}
+
+/**
+ * «Pedir por WhatsApp» con el contenido del carrito (platos, cantidades,
+ * notas y subtotal estimado). Para cuando los pedidos en línea están apagados.
+ */
+export function CartWhatsAppButton({
+  products,
+  currencies,
+  defaultCurrency,
+  whatsappPhone,
+  businessName,
+}: {
+  products: Product[];
+  currencies: CurrencyCode[];
+  defaultCurrency: CurrencyCode;
+  whatsappPhone: string;
+  businessName: string;
+}) {
+  const { lines, currency } = useCartDetails(products, currencies, defaultCurrency);
+  const href = buildWhatsAppLink(
+    whatsappPhone,
+    buildCartMessage(
+      businessName,
+      lines.map((l) => ({ name: l.product?.name ?? "Plato", quantity: l.quantity, notes: l.notes, lineCents: l.lineCents })),
+      currency,
+    ),
+  );
+  if (!href) return null;
+  return (
+    <ExternalButtonLink href={href}>
+      <MessageCircle className="size-5" aria-hidden />
+      {lines.length > 0 ? "Enviar mi pedido por WhatsApp" : "Pedir por WhatsApp"}
+    </ExternalButtonLink>
   );
 }

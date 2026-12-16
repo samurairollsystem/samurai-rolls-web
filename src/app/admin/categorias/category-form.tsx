@@ -2,13 +2,25 @@
 
 import { useActionState, useState } from "react";
 import { CheckboxField, FormFooter, FormSection, TextAreaField, TextField, type FormState } from "@/components/admin/form/fields";
+import { FormResetBoundary, GuardedForm } from "@/components/admin/form/form-guard";
 import { MediaPicker } from "@/components/admin/media/media-picker";
 import { slugify } from "@/lib/slug";
 import type { AdminMediaAsset } from "@/services/admin/media.admin";
 import type { AdminCategory } from "@/services/admin/catalog.admin";
 import { saveCategory } from "./actions";
 
-export function CategoryForm({ category, assets: initialAssets, created }: { category?: AdminCategory; assets: AdminMediaAsset[]; created?: boolean }) {
+type Props = { category?: AdminCategory; assets: AdminMediaAsset[]; created?: boolean };
+
+/** Formulario de categoría, con aviso de cambios sin guardar y «Cancelar». */
+export function CategoryForm(props: Props) {
+  return (
+    <FormResetBoundary>
+      <CategoryFormInner {...props} />
+    </FormResetBoundary>
+  );
+}
+
+function CategoryFormInner({ category, assets: initialAssets, created }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveCategory, created ? { ok: true } : {});
   const [assets, setAssets] = useState(initialAssets);
   const [name, setName] = useState(category?.name ?? "");
@@ -17,7 +29,7 @@ export function CategoryForm({ category, assets: initialAssets, created }: { cat
   const e = state.fieldErrors ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <GuardedForm action={action} state={state} backHref="/admin/categorias" backLabel="Volver a categorías" className="flex flex-col gap-8">
       <input type="hidden" name="id" value={category?.id ?? ""} />
       <FormSection title="Datos">
         <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
@@ -63,6 +75,6 @@ export function CategoryForm({ category, assets: initialAssets, created }: { cat
         <CheckboxField name="isActive" label="Visible en la tienda" hint="Si la desactivas, la categoría y sus productos dejan de verse. No se borra nada." defaultChecked={category?.isActive ?? true} />
       </FormSection>
       <FormFooter pending={pending} state={state} label={category ? "Guardar cambios" : "Crear categoría"} savedText="Guardado. Ya se ve en la tienda." />
-    </form>
+    </GuardedForm>
   );
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { siteUrl } from "@/config/site-url";
 import { isWhatsAppApiEnabled, sendTemplate } from "@/integrations/whatsapp/cloud-api";
 import { formatCents } from "@/lib/money";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -7,13 +8,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { kindForStatus, toWhatsAppNumber, type MessageOrder, type NotificationKind } from "@/lib/whatsapp/messages";
 import { getSiteSettings } from "@/services/site.service";
 
-/** URL pública de la tienda (para el enlace de seguimiento del pedido). */
-export function siteUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, "");
-  if (explicit) return explicit;
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  return vercel ? `https://${vercel}` : "http://localhost:3000";
-}
+/** URL pública de la tienda (enlace de seguimiento). Reglas por entorno en config/site-url.ts. */
+export { siteUrl };
 
 type OrderRow = {
   id: string;

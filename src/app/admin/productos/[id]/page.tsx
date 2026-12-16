@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { BackLink } from "@/components/admin/back-link";
 import { requireStaff } from "@/lib/auth";
 import { getAdminProduct, listAdminCategories } from "@/services/admin/catalog.admin";
 import { listMediaAssets } from "@/services/admin/media.admin";
@@ -19,9 +20,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <Link href="/admin/productos" className="text-sm font-bold text-fg-muted hover:text-fg">
-          Productos
-        </Link>
+        <BackLink href="/admin/productos" label="Productos" />
         <h1 className="display text-6xl">{product.name}</h1>
         {product.isActive && (
           <Link href={`/producto/${product.slug}`} target="_blank" className="self-start text-sm font-bold text-gold hover:underline">

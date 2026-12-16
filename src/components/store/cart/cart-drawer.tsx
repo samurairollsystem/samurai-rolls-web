@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { MessageCircle, Minus, NotebookPen, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { ButtonLink, ExternalButtonLink } from "@/components/ui/button";
 import { ManagedImage } from "@/components/store/product-image";
 import type { CurrencyCode } from "@/config/currency";
+import { buildWhatsAppLink } from "@/integrations/whatsapp/link";
 import { cart } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
 import { formatCents } from "@/lib/money";
+import { useFocusTrap } from "@/lib/use-focus-trap";
+import { buildCartMessage } from "@/lib/whatsapp/messages";
 import type { Product } from "@/types/catalog";
 import { CurrencySwitch } from "./cart-view";
 import { useCartDetails } from "./use-cart-details";
@@ -20,7 +23,9 @@ type Props = {
   ordersEnabled: boolean;
   currencies: CurrencyCode[];
   defaultCurrency: CurrencyCode;
-  whatsappLink: string | null;
+  /** Número de WhatsApp (dígitos) y nombre, para armar el mensaje con el pedido */
+  whatsappPhone: string;
+  businessName: string;
 };
 
 /**
@@ -29,32 +34,25 @@ type Props = {
  * Siempre montado para poder animar apertura y cierre; cerrado queda
  * `inert` (ni foco ni lectores de pantalla entran).
  */
-export function CartDrawer({ open, onClose, products, ordersEnabled, currencies, defaultCurrency, whatsappLink }: Props) {
+export function CartDrawer({ open, onClose, products, ordersEnabled, currencies, defaultCurrency, whatsappPhone, businessName }: Props) {
   const { lines, currency, subtotalCents, hasProblems, count } = useCartDetails(products, currencies, defaultCurrency);
+  const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const [notesOpen, setNotesOpen] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    returnFocus.current = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    // Mueve el foco al panel. Con «reducir movimiento» la regla global da a
-    // cada descendiente una transición mínima de `visibility` (heredada), así
-    // que el botón puede no ser enfocable todavía: se reintenta poco después.
-    closeRef.current?.focus();
-    const retry = setTimeout(() => {
-      if (document.activeElement !== closeRef.current) closeRef.current?.focus();
-    }, 60);
-    return () => {
-      clearTimeout(retry);
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      returnFocus.current?.focus?.();
-    };
-  }, [open, onClose]);
+  // Modal: Tab/Shift+Tab quedan dentro, Escape cierra, el foco vuelve al botón que lo abrió.
+  useFocusTrap(panelRef, open, { onEscape: onClose, initialFocus: closeRef });
+  useScrollLock(open);
+
+  const whatsappLink = buildWhatsAppLink(
+    whatsappPhone,
+    buildCartMessage(
+      businessName,
+      lines.map((l) => ({ name: l.product?.name ?? "Plato", quantity: l.quantity, notes: l.notes, lineCents: l.lineCents })),
+      currency,
+    ),
+  );
+
 
   return (
     <div
@@ -76,6 +74,7 @@ export function CartDrawer({ open, onClose, products, ordersEnabled, currencies,
         )}
       />
       <aside
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="carrito-titulo"
@@ -173,6 +172,35 @@ export function CartDrawer({ open, onClose, products, ordersEnabled, currencies,
                           <span className="sr-only">Eliminar {l.product?.name ?? "este plato"}</span>
                         </button>
                       </div>
+                      {notesOpen === l.productId ? (
+                        <label className="flex flex-col gap-1 text-xs font-semibold text-fg-muted">
+                          Nota para cocina
+                          <input
+                            className="field h-10 text-sm font-normal"
+                            defaultValue={l.notes}
+                            maxLength={200}
+                            placeholder="Sin cebollín, salsa aparte…"
+                            autoFocus
+                            onBlur={(e) => {
+                              cart.setNotes(l.productId, e.target.value);
+                              setNotesOpen(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setNotesOpen(l.productId)}
+                          className="inline-flex min-h-9 items-center gap-1.5 self-start text-left text-xs font-bold text-fg-muted hover:text-gold"
+                        >
+                          <NotebookPen className="size-3.5 shrink-0" aria-hidden />
+                          {l.notes ? <span className="line-clamp-2 font-normal italic">«{l.notes}»</span> : "Agregar nota para cocina"}
+                          <span className="sr-only"> de {l.product?.name ?? "este plato"}</span>
+                        </button>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -180,6 +208,10 @@ export function CartDrawer({ open, onClose, products, ordersEnabled, currencies,
             </div>
 
             <footer className="flex flex-col gap-3 border-t border-line bg-surface px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
+              <div className="flex items-baseline justify-between gap-4 text-sm text-fg-muted">
+                <span>Artículos</span>
+                <span className="font-bold tabular-nums text-fg">{count}</span>
+              </div>
               <div className="flex items-baseline justify-between gap-4">
                 <span className="text-sm font-bold uppercase tracking-widest text-fg-muted">Subtotal</span>
                 <span className="text-2xl font-extrabold tabular-nums text-gold">{formatCents(subtotalCents, currency)}</span>
@@ -194,16 +226,16 @@ export function CartDrawer({ open, onClose, products, ordersEnabled, currencies,
                       Continuar pedido
                     </ButtonLink>
                   )}
-                  <Link href="/carrito" onClick={onClose} className="py-1 text-center text-sm font-bold text-fg-muted hover:text-fg">
-                    Ver carrito y agregar notas
+                  <Link href="/carrito" onClick={onClose} className="inline-flex min-h-10 items-center justify-center text-sm font-bold text-fg-muted hover:text-fg">
+                    Ver carrito completo
                   </Link>
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-fg-subtle">Los pedidos en línea no están activos ahora. Puedes pedir por WhatsApp.</p>
+                  <p className="text-xs text-fg-subtle">Los pedidos en línea no están activos ahora. Envía este pedido por WhatsApp: el mensaje ya lleva tus platos, cantidades y notas.</p>
                   {whatsappLink && (
                     <ExternalButtonLink href={whatsappLink} size="lg">
-                      <MessageCircle className="size-5" aria-hidden /> Pedir por WhatsApp
+                      <MessageCircle className="size-5" aria-hidden /> Enviar pedido por WhatsApp
                     </ExternalButtonLink>
                   )}
                 </>
@@ -214,4 +246,16 @@ export function CartDrawer({ open, onClose, products, ordersEnabled, currencies,
       </aside>
     </div>
   );
+}
+
+/** Bloquea el scroll de la página mientras el panel está abierto. */
+function useScrollLock(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [active]);
 }

@@ -1,18 +1,26 @@
 import { getAppEnvironment } from "@/config/environment";
 
 /**
- * Franja visible en el entorno de pruebas, en la tienda y en el panel,
- * para que nadie confunda staging con la tienda real. En producción y en
- * local no se muestra nada.
+ * Franja que identifica el entorno, en la tienda y en el panel (va en el
+ * layout raíz). En producción no se muestra nada.
+ *  - pruebas: dorada, para que nadie confunda staging con la tienda real;
+ *  - desarrollo: discreta, para saber que es tu PC.
  */
 export function EnvironmentBanner() {
-  if (getAppEnvironment() !== "staging") return null;
+  const env = getAppEnvironment();
+  if (env === "production") return null;
+  const staging = env === "staging";
   return (
     <div
-      role="status"
-      className="bg-gold px-4 py-1.5 text-center text-xs font-bold tracking-wide text-on-gold uppercase print:hidden"
+      role="note"
+      aria-label={staging ? "Entorno de pruebas" : "Entorno de desarrollo"}
+      className={
+        staging
+          ? "bg-gold px-4 py-1.5 text-center text-xs font-bold uppercase tracking-wide text-on-gold print:hidden"
+          : "border-b border-line bg-surface-2 px-4 py-1 text-center text-[11px] font-bold uppercase tracking-wide text-fg-muted print:hidden"
+      }
     >
-      Entorno de pruebas · los pedidos aquí no son reales
+      {staging ? "Entorno de pruebas · los pedidos aquí no son reales" : "Desarrollo local · WhatsApp real bloqueado"}
     </div>
   );
 }

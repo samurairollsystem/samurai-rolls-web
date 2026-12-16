@@ -1,7 +1,7 @@
-# Verificación automática en GitHub (gratis en repos privados hasta el
-# límite mensual de minutos de GitHub Actions).
+# Verificación automática en GitHub.
 # Corre en cada push a `staging` o `main` y en cada Pull Request hacia ellas.
-# Si algo falla, GitHub muestra una ✗ roja junto al commit y te avisa por correo.
+# Si algo falla, GitHub muestra una ✗ roja junto al commit y avisa por correo.
+# Ejecuta lo mismo que `npm run check` en tu PC, paso a paso.
 name: Verificar
 
 on:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   verificar:
-    name: Lint, tipos, base de datos y build
+    name: Lint, tipos, pruebas y build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,6 +39,9 @@ jobs:
 
       - name: Tipos de TypeScript
         run: npm run typecheck
+
+      - name: Pruebas unitarias (entornos, URLs, WhatsApp)
+        run: npm run test:unit
 
       - name: Pruebas de la base de datos (Postgres embebido)
         run: npm run test:db

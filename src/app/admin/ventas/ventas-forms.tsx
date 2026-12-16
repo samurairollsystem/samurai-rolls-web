@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { CheckboxField, FormSection, SelectField, TextAreaField, TextField, type FormState } from "@/components/admin/form/fields";
 import { Badge } from "@/components/ui/badge";
+import { GuardedCancelButton, GuardedForm } from "@/components/admin/form/form-guard";
 import { Button } from "@/components/ui/button";
 import { currencyConfig, CURRENCIES, type CurrencyCode } from "@/config/currency";
 import { centsToInput, formatCents } from "@/lib/money";
@@ -55,7 +56,7 @@ export function OrderingSettingsForm({ store, readiness }: { store: AdminStoreOr
   const e = state.fieldErrors ?? {};
 
   return (
-    <form action={action}>
+    <GuardedForm action={action} state={state}>
       <FormSection title="Recepción de pedidos" description="Mientras esté desactivada, la tienda muestra el menú y ofrece pedir por WhatsApp.">
         {readiness.length > 0 && (
           <div className="rounded-card bg-warning-soft p-4 text-sm text-warning">
@@ -104,7 +105,7 @@ export function OrderingSettingsForm({ store, readiness }: { store: AdminStoreOr
           <Result state={state} pending={pending} savedText="Ajustes guardados. La tienda ya los usa." />
         </div>
       </FormSection>
-    </form>
+    </GuardedForm>
   );
 }
 
@@ -117,7 +118,7 @@ export function PaymentMethodForm({ method, onDone }: { method?: AdminPaymentMet
   const e = state.fieldErrors ?? {};
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={method?.id ?? ""} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
@@ -144,13 +145,11 @@ export function PaymentMethodForm({ method, onDone }: { method?: AdminPaymentMet
           {pending ? "Guardando…" : method ? "Guardar método" : "Agregar método"}
         </Button>
         {onDone && (
-          <Button variant="ghost" onClick={onDone}>
-            Cancelar
-          </Button>
+          <GuardedCancelButton onDone={onDone} />
         )}
         <Result state={state} pending={pending} />
       </div>
-    </form>
+    </GuardedForm>
   );
 }
 
@@ -200,7 +199,7 @@ export function ZoneForm({ zone, onDone }: { zone?: AdminZone; onDone?: () => vo
   useRefreshOnSave(state, onDone);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <GuardedForm action={action} state={state} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={zone?.id ?? ""} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Nombre" name="name" defaultValue={zone?.name} error={e.name} required maxLength={80} placeholder="Chacao" />
@@ -215,13 +214,11 @@ export function ZoneForm({ zone, onDone }: { zone?: AdminZone; onDone?: () => vo
           {pending ? "Guardando…" : zone ? "Guardar zona" : "Agregar zona"}
         </Button>
         {onDone && (
-          <Button variant="ghost" onClick={onDone}>
-            Cancelar
-          </Button>
+          <GuardedCancelButton onDone={onDone} />
         )}
         <Result state={state} pending={pending} />
       </div>
-    </form>
+    </GuardedForm>
   );
 }
 

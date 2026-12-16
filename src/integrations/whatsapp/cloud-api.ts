@@ -2,7 +2,8 @@ import "server-only";
 
 /**
  * API oficial de WhatsApp (Meta Cloud API) — envío automático.
- * Se activa solo si están las tres variables de entorno:
+ * Se activa solo si están las variables de entorno (y SOLO en producción,
+ * salvo la excepción explícita de pruebas descrita en getWhatsAppSendPolicy):
  *   WHATSAPP_TOKEN            token permanente de un usuario del sistema
  *   WHATSAPP_PHONE_NUMBER_ID  id del número emisor
  *   WHATSAPP_TEMPLATE_LANG    idioma de las plantillas (p. ej. «es»)
@@ -14,7 +15,10 @@ import "server-only";
  *   samurai_listo_retiro      {{1}} nombre, {{2}} n.º pedido
  *   samurai_encuesta          {{1}} nombre, {{2}} n.º pedido, {{3}} instagram
  */
+import { getWhatsAppSendPolicy, normalizeNumber } from "@/integrations/whatsapp/send-policy";
 import type { NotificationKind } from "@/lib/whatsapp/messages";
+
+export { getWhatsAppSendPolicy };
 
 export const TEMPLATE_NAMES: Record<NotificationKind, string> = {
   order_received: "samurai_pedido_recibido",
@@ -33,13 +37,23 @@ function config() {
   return token && phoneId ? { token, phoneId, lang } : null;
 }
 
+/**
+ * true si la app puede enviar avisos automáticos en este entorno. Si es
+ * false, el panel ofrece el botón manual de WhatsApp (lo pulsa una persona).
+ */
 export function isWhatsAppApiEnabled(): boolean {
-  return config() !== null;
+  return config() !== null && getWhatsAppSendPolicy().mode !== "blocked";
 }
 
 export async function sendTemplate(to: string, kind: NotificationKind, params: string[]): Promise<{ ok: true } | { ok: false; error: string }> {
   const cfg = config();
   if (!cfg) return { ok: false, error: "API de WhatsApp no configurada" };
+  const policy = getWhatsAppSendPolicy();
+  if (policy.mode === "blocked") return { ok: false, error: `Bloqueado: ${policy.reason}` };
+  if (policy.mode === "test" && !policy.recipients.has(normalizeNumber(to))) {
+    // No se registra el número: solo que se bloqueó.
+    return { ok: false, error: "Bloqueado en pruebas: destinatario no autorizado" };
+  }
   try {
     const res = await fetch(`https://graph.facebook.com/${API_VERSION}/${cfg.phoneId}/messages`, {
       method: "POST",

@@ -1,8 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import { useBackHref } from "@/components/admin/back-link";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { useFormGuard } from "./form-guard";
 
 /** Estado común que devuelven las Server Actions de los formularios del panel. */
 export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string>; id?: string };
@@ -24,6 +28,39 @@ export function TextField({ label, name, error, hint, className, ...rest }: Base
   return (
     <Wrap label={label} error={error} hint={hint} className={className}>
       <input className="field font-normal" name={name} aria-invalid={!!error} {...rest} />
+    </Wrap>
+  );
+}
+
+/**
+ * Contraseña: oculta por defecto, con botón para mostrarla. El valor solo
+ * viaja en el envío del formulario: no se guarda en el navegador ni se registra.
+ */
+export function PasswordField({ label, name, error, hint, className, ...rest }: BaseProps & Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Wrap label={label} error={error} hint={hint} className={className}>
+      <span className="relative flex">
+        <input
+          className="field pr-12 font-normal"
+          name={name}
+          type={visible ? "text" : "password"}
+          aria-invalid={!!error}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          {...rest}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-pressed={visible}
+          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-control text-fg-subtle hover:text-fg"
+        >
+          {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          <span className="sr-only">{visible ? "Ocultar contraseña" : "Mostrar contraseña"}</span>
+        </button>
+      </span>
     </Wrap>
   );
 }
@@ -83,23 +120,49 @@ export function FormSection({ title, description, children }: { title: string; d
   );
 }
 
-/** Barra fija inferior con el botón de guardar y el resultado. */
+/**
+ * Barra fija inferior del formulario, con tres acciones distintas:
+ *  - Guardar: envía (deshabilitado mientras guarda: sin envíos duplicados).
+ *  - Cancelar: descarta los cambios y vuelve a lo guardado (solo si hay cambios).
+ *  - Volver: regresa a la lista con sus filtros (pregunta si hay cambios).
+ * Cancelar y Volver necesitan estar dentro de un <GuardedForm>.
+ */
 export function FormFooter({ pending, state, label, savedText }: { pending: boolean; state: FormState; label: string; savedText: string }) {
+  const guard = useFormGuard();
+  const dirty = guard?.dirty ?? false;
   return (
-    <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-4 border-t border-line bg-bg/95 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
-      <Button type="submit" size="lg" disabled={pending}>
+    <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 border-t border-line bg-bg/95 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
+      <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
+        {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
         {pending ? "Guardando…" : label}
       </Button>
-      {state.ok && !pending && (
-        <p role="status" className="text-sm text-success">
-          {savedText}
-        </p>
+      {guard && (
+        <Button size="lg" variant="secondary" disabled={!dirty || pending} onClick={() => guard.discard()}>
+          Cancelar
+        </Button>
       )}
-      {state.error && !pending && (
-        <p role="alert" className="text-sm text-danger">
-          {state.error}
-        </p>
-      )}
+      {guard?.backHref && <FooterBack href={guard.backHref} label={guard.backLabel ?? "Volver"} />}
+      <span className="min-w-0 basis-full text-sm sm:basis-auto" aria-live="polite">
+        {pending ? null : state.error ? (
+          <span role="alert" className="text-danger">
+            {state.error}
+          </span>
+        ) : state.ok && !dirty ? (
+          <span className="text-success">{savedText}</span>
+        ) : dirty ? (
+          <span className="text-warning">Cambios sin guardar</span>
+        ) : null}
+      </span>
     </div>
+  );
+}
+
+function FooterBack({ href, label }: { href: string; label: string }) {
+  const target = useBackHref(href);
+  return (
+    <Link href={target} className={buttonClasses({ variant: "ghost", size: "lg" })}>
+      <ArrowLeft className="size-4" aria-hidden />
+      {label}
+    </Link>
   );
 }
