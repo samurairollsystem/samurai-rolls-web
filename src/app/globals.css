@@ -41,6 +41,57 @@
     letter-spacing: 0.005em;
   }
 
+  /*
+   * Descriptor de marca, en la línea de «— COCINA JAPONESA —» del logotipo:
+   * mayúsculas muy espaciadas entre dos filetes rojos. Es tipografía de
+   * apoyo; el logotipo siempre se muestra como imagen, nunca se imita.
+   */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85em;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+  .eyebrow::before,
+  .eyebrow::after {
+    content: "";
+    width: 1.75rem;
+    height: 2px;
+    border-radius: 1px;
+    background-color: var(--color-primary);
+  }
+  .eyebrow-start::after {
+    display: none;
+  }
+
+  /* Enlace que cubre toda su tarjeta sin anidar botones dentro de <a> */
+  .stretched-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+
+  /*
+   * Entrada al hacer scroll, sin JavaScript (animation-timeline).
+   * Donde el navegador no lo soporta, el contenido aparece normal.
+   */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: fade-up linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 40%;
+      }
+    }
+  }
+
   /* Campo de formulario base */
   .field {
     width: 100%;

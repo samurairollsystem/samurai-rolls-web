@@ -1,10 +1,10 @@
 import { CategoryCircles } from "@/components/store/category-circles";
 import { BrandStory } from "@/components/store/home/brand-story";
 import { ContactSection } from "@/components/store/home/contact-section";
+import { FeaturedProducts } from "@/components/store/home/featured-products";
 import { Hero } from "@/components/store/home/hero";
 import { PromotionsShowcase } from "@/components/store/home/promotions-showcase";
 import { SectionHeading } from "@/components/store/home/section-heading";
-import { ProductCard } from "@/components/store/product-card";
 import { Container } from "@/components/ui/container";
 import {
   getProductsByIds,
@@ -33,28 +33,24 @@ export default async function HomePage() {
     <>
       <Hero settings={settings} />
 
-      <Container className="flex flex-col gap-20 py-14 sm:gap-24">
+      <Container className="flex flex-col gap-20 py-16 sm:gap-28 sm:py-20">
         {categories.length > 0 && (
-          <section aria-labelledby="categorias" className="flex flex-col gap-8">
-            <SectionHeading id="categorias" title="Categorías" action={{ href: "/menu", label: "Ver todo el menú" }} />
+          <section aria-labelledby="categorias" className="reveal flex flex-col gap-8">
+            <SectionHeading id="categorias" eyebrow="Nuestro menú" title="Categorías" action={{ href: "/menu", label: "Ver todo el menú" }} />
             <CategoryCircles categories={categories} />
           </section>
         )}
 
         {featured.length > 0 && (
           <section aria-labelledby="destacados" className="flex flex-col gap-8">
-            <SectionHeading id="destacados" title="Especialidades" action={{ href: "/menu", label: "Todo el menú" }} />
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-              {featured.slice(0, 8).map((p, i) => (
-                <ProductCard key={p.id} product={p} priority={i < 2} />
-              ))}
-            </div>
+            <SectionHeading id="destacados" eyebrow="Recomendados" title="Especialidades" action={{ href: "/menu", label: "Todo el menú" }} />
+            <FeaturedProducts products={featured} />
           </section>
         )}
 
         {hasPromos && (
-          <section aria-labelledby="promos" className="flex flex-col gap-8">
-            <SectionHeading id="promos" title="Combos y promos" action={{ href: "/promociones", label: "Ver promociones" }} />
+          <section aria-labelledby="promos" className="reveal flex flex-col gap-8">
+            <SectionHeading id="promos" eyebrow="Precios especiales" title="Combos y promos" action={{ href: "/promociones", label: "Ver promociones" }} />
             <PromotionsShowcase banners={promoBanners} promotions={promosWithProducts} />
           </section>
         )}
@@ -62,7 +58,7 @@ export default async function HomePage() {
 
       <BrandStory settings={settings} editorial={editorial} />
 
-      <Container className="pt-20">
+      <Container className="pt-20 sm:pt-28">
         <ContactSection settings={settings} />
       </Container>
     </>

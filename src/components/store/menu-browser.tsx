@@ -91,8 +91,9 @@ export function MenuBrowser({ categories, products }: { categories: Category[]; 
         groups.map(({ category, items }) => (
           <section key={category.id} aria-labelledby={`cat-${category.slug}`} className="flex flex-col gap-5">
             {showGroupHeadings && (
-              <div className="flex items-baseline justify-between gap-4 border-b border-line pb-3">
-                <h2 id={`cat-${category.slug}`} className="display text-4xl">
+              <div className="flex scroll-mt-36 items-baseline justify-between gap-4 border-b border-line pb-3">
+                <h2 id={`cat-${category.slug}`} className="display flex items-center gap-3 text-4xl">
+                  <span aria-hidden className="h-6 w-1 rounded-full bg-primary" />
                   {category.name}
                 </h2>
                 <span className="text-sm text-fg-subtle">{category.description}</span>

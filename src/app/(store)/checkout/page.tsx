@@ -13,7 +13,7 @@ export default async function CheckoutPage() {
 
   return (
     <Container>
-      <PageHeader title="Finalizar pedido" />
+      <PageHeader eyebrow="Último paso" title="Finalizar pedido" />
       {ordering.ordersEnabled ? (
         <CheckoutForm products={products} config={ordering} />
       ) : (

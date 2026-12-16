@@ -1,39 +1,66 @@
 import Image from "next/image";
 import Link from "next/link";
+import { brandAssets } from "@/config/brand";
 import { cn } from "@/lib/cn";
 import type { SiteSettings } from "@/types/site";
 
 /**
- * Logotipo de la marca.
- * - Si hay logotipo cargado (Panel → Configuración), se muestra tal cual,
- *   sin recortes ni deformaciones (object-contain, proporción original).
- * - Si no, se muestra solo el nombre en tipografía de marca. Nunca se
- *   dibuja una imitación del logotipo.
+ * Marca para el header: emblema oficial (círculo rojo con el samurái)
+ * + nombre. A 40 px el logotipo vertical completo es ilegible, así que
+ * aquí se usa siempre el emblema, que es la versión de la marca para
+ * espacios pequeños. Nunca se dibuja una imitación del logotipo.
  */
 export function BrandMark({
   settings,
   href = "/",
-  size = "md",
-  showName = true,
   className,
 }: {
-  settings: Pick<SiteSettings, "businessName" | "logo">;
+  settings: Pick<SiteSettings, "businessName" | "tagline">;
   href?: string;
-  size?: "md" | "lg";
-  showName?: boolean;
   className?: string;
 }) {
-  const logoBox = size === "lg" ? "size-20" : "size-10";
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-3 text-fg", className)} aria-label={`${settings.businessName}, inicio`}>
-      {settings.logo && (
-        <span className={cn("relative shrink-0", logoBox)}>
-          <Image src={settings.logo.url} alt="" fill sizes={size === "lg" ? "80px" : "40px"} className="object-contain" priority />
+    <Link
+      href={href}
+      className={cn("group inline-flex items-center gap-3 text-fg", className)}
+      aria-label={`${settings.businessName}, inicio`}
+    >
+      <Image
+        src={brandAssets.emblem.src}
+        alt=""
+        width={44}
+        height={44}
+        priority
+        className="size-10 shrink-0 transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)] group-hover:rotate-[-6deg] sm:size-11"
+      />
+      <span className="flex flex-col leading-none">
+        <span className="display whitespace-nowrap text-[1.6rem] tracking-wide">{settings.businessName}</span>
+        <span className="mt-1 hidden text-[0.6rem] font-bold uppercase tracking-[0.3em] text-gold sm:block">
+          {settings.tagline || "Cocina japonesa"}
         </span>
-      )}
-      {(showName || !settings.logo) && (
-        <span className={cn("display whitespace-nowrap", size === "lg" ? "text-4xl" : "text-2xl")}>{settings.businessName}</span>
-      )}
+      </span>
     </Link>
+  );
+}
+
+/**
+ * Logotipo completo para fondos oscuros (footer). Si el restaurante cargó
+ * uno en Panel → Configuración, se respeta ese; si no, el oficial.
+ * Siempre object-contain: sin recortes ni deformaciones.
+ */
+export function BrandLogo({
+  settings,
+  className,
+  sizes = "160px",
+}: {
+  settings: Pick<SiteSettings, "businessName" | "logo">;
+  className?: string;
+  sizes?: string;
+}) {
+  const src = settings.logo?.url ?? brandAssets.logo.src;
+  return (
+    <span className={cn("relative block", className)}>
+      <Image src={src} alt={settings.businessName} fill sizes={sizes} className="object-contain object-left" />
+    </span>
   );
 }

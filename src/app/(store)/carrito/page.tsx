@@ -17,7 +17,7 @@ export default async function CartPage() {
     const whatsapp = buildWhatsAppLink(settings.whatsapp, `Hola ${settings.businessName}, quisiera hacer un pedido.`);
     return (
       <Container>
-        <PageHeader title="Tu carrito" />
+        <PageHeader eyebrow="Tu pedido" title="Tu carrito" />
         <div className="flex flex-col items-start gap-4 rounded-panel bg-surface p-6 ring-1 ring-line">
           <p className="max-w-[56ch] text-fg-muted">Los pedidos en línea no están activos en este momento. Puedes pedir por WhatsApp.</p>
           <div className="flex flex-wrap gap-3">
@@ -33,7 +33,7 @@ export default async function CartPage() {
 
   return (
     <Container>
-      <PageHeader title="Tu carrito" />
+      <PageHeader eyebrow="Tu pedido" title="Tu carrito" />
       <CartView products={products} currencies={ordering.currencies} defaultCurrency={ordering.defaultCurrency} />
     </Container>
   );

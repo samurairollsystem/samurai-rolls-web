@@ -1,0 +1,51 @@
+# Verificación automática en GitHub (gratis en repos privados hasta el
+# límite mensual de minutos de GitHub Actions).
+# Corre en cada push a `staging` o `main` y en cada Pull Request hacia ellas.
+# Si algo falla, GitHub muestra una ✗ roja junto al commit y te avisa por correo.
+name: Verificar
+
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+    branches: [staging, main]
+
+# Un push nuevo cancela la verificación anterior de la misma rama.
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Lint, tipos, base de datos y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Tipos de TypeScript
+        run: npm run typecheck
+
+      - name: Pruebas de la base de datos (Postgres embebido)
+        run: npm run test:db
+
+      # Sin variables de Supabase: compila en modo demostración.
+      # Basta para detectar errores de compilación; no toca ninguna base real.
+      - name: Build de Next.js
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

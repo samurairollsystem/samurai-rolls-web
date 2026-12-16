@@ -1,41 +1,45 @@
 /*
  * SAMURAI ROLLS — Tokens visuales
  * ---------------------------------------------------------------
- * Única fuente de verdad para colores, tipografía, radios y sombras.
- * Los componentes usan los nombres semánticos (bg-surface, text-fg,
- * bg-primary…), nunca hexadecimales sueltos.
+ * Única fuente de verdad para colores, tipografía, radios, sombras
+ * y movimiento. Los componentes usan nombres semánticos (bg-surface,
+ * text-gold, bg-primary…), nunca hexadecimales sueltos.
  *
- * Paleta de marca (aproximada; ajustar con el logotipo original):
- *   carbón   #0C0D0D  fondo
- *   negro 2  #171717  superficies
- *   gris     #26282B  superficies elevadas
- *   rojo     #BD060B  acciones y promociones
- *   dorado   #C7A45A  detalles distintivos
- *   blanco   #F3F0E8  texto
- *   gris cl. #A6A6A6  descripciones
+ * Paleta oficial (medida sobre el logotipo de la marca):
+ *   Negro Samurai  #080808  fondos, header, footer
+ *   Dorado Samurai #E5AB4F  títulos destacados, precios, detalles
+ *   Rojo Samurai   #BD060B  acciones, promociones, indicadores
+ *   Blanco cálido  #F5F2EC  texto principal y la sección editorial clara
  */
 
 @theme {
-  /* Superficies */
-  --color-bg: #0c0d0d;
-  --color-surface: #171717;
-  --color-surface-2: #26282b;
-  --color-line: #2f3236;
-  --color-line-strong: #45494e;
+  /* Superficies (negro con un punto cálido, nunca azulado) */
+  --color-bg: #080808;
+  --color-surface: #121111;
+  --color-surface-2: #1c1b1a;
+  --color-line: #292725;
+  --color-line-strong: #3f3c39;
 
   /* Texto */
-  --color-fg: #f3f0e8;
-  --color-fg-muted: #a6a6a6;
-  --color-fg-subtle: #7d8085;
+  --color-fg: #f5f2ec;
+  --color-fg-muted: #aba69e;
+  --color-fg-subtle: #827d76;
 
   /* Marca */
   --color-primary: #bd060b;
-  --color-primary-hover: #d40a10;
+  --color-primary-hover: #d60a10;
   --color-primary-text: #ff5a5f; /* rojo legible para texto pequeño sobre negro (AA) */
-  --color-on-primary: #f3f0e8;
-  --color-gold: #c7a45a;
-  --color-gold-soft: #c7a45a26;
-  --color-on-gold: #0c0d0d;
+  --color-on-primary: #f5f2ec;
+  --color-gold: #e5ab4f;
+  --color-gold-hover: #f0bd66;
+  --color-gold-soft: #e5ab4f1f;
+  --color-on-gold: #080808;
+
+  /* Sección editorial clara (papel) */
+  --color-cream: #f5f2ec;
+  --color-cream-2: #ebe6dc;
+  --color-ink: #080808;
+  --color-ink-muted: #57524b;
 
   /* Estados */
   --color-success: #7fb77e;
@@ -54,5 +58,58 @@
   --radius-card: 0.875rem;
   --radius-panel: 1.25rem;
 
-  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -20px rgb(0 0 0 / 0.9);
+  --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 22px 44px -22px rgb(0 0 0 / 0.95);
+  --shadow-glow-red: 0 0 0 1px rgb(189 6 11 / 0.4), 0 18px 50px -18px rgb(189 6 11 / 0.55);
+
+  /* Movimiento: suave y corto; prefers-reduced-motion lo anula en globals.css */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 520ms;
+
+  --animate-fade-up: fade-up var(--duration-slow) var(--ease-out) both;
+  --animate-bump: bump 420ms var(--ease-out);
+  --animate-toast-in: toast-in var(--duration-base) var(--ease-out) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes bump {
+    0% {
+      transform: scale(1);
+    }
+    35% {
+      transform: scale(1.35);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }

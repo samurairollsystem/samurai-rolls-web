@@ -26,13 +26,14 @@ export default async function CategoryPage({ params }: PageProps<"/menu/[categor
 
   return (
     <Container>
-      <PageHeader title={cat.name} description={cat.description}>
-        <CategoryRail categories={categories} activeSlug={cat.slug} />
-      </PageHeader>
+      <PageHeader eyebrow="Menú" title={cat.name} description={cat.description} />
+      <CategoryRail categories={categories} activeSlug={cat.slug} />
       {products.length > 0 ? (
-        <MenuBrowser categories={[cat]} products={products} />
+        <div className="pt-8">
+          <MenuBrowser categories={[cat]} products={products} />
+        </div>
       ) : (
-        <p className="text-fg-muted">Esta categoría todavía no tiene platos. Revisa las demás secciones del menú.</p>
+        <p className="pt-8 text-fg-muted">Esta categoría todavía no tiene platos. Revisa las demás secciones del menú.</p>
       )}
     </Container>
   );

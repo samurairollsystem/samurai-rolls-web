@@ -12,13 +12,18 @@ export default async function MenuPage() {
 
   return (
     <Container>
-      <PageHeader title="Menú" description="Todo se prepara al momento. Los precios en bolívares usan la tasa de referencia del día.">
-        <CategoryRail categories={categories} />
-      </PageHeader>
+      <PageHeader
+        eyebrow="Cocina japonesa"
+        title="Menú"
+        description="Todo se prepara al momento. Los precios en bolívares usan la tasa de referencia del día."
+      />
+      <CategoryRail categories={categories} />
       {products.length > 0 ? (
-        <MenuBrowser categories={categories} products={products} />
+        <div className="pt-8">
+          <MenuBrowser categories={categories} products={products} />
+        </div>
       ) : (
-        <p className="text-fg-muted">El menú se está actualizando. Escríbenos por WhatsApp para pedir.</p>
+        <p className="pt-8 text-fg-muted">El menú se está actualizando. Escríbenos por WhatsApp para pedir.</p>
       )}
     </Container>
   );

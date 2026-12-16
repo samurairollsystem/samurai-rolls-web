@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ManagedImage } from "@/components/store/product-image";
 import { currencyConfig, type CurrencyCode } from "@/config/currency";
 import { cart } from "@/lib/cart/store";
@@ -36,10 +37,11 @@ export function CartView({ products, currencies, defaultCurrency }: { products: 
 
   if (lines.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-panel bg-surface p-6 ring-1 ring-line">
-        <p className="text-fg-muted">Tu carrito está vacío.</p>
-        <ButtonLink href="/menu">Ver el menú</ButtonLink>
-      </div>
+      <EmptyState
+        title="Tu carrito está vacío"
+        text="Agrega tus rolls favoritos desde el menú y vuelve aquí para finalizar el pedido."
+        icon={<ShoppingBag className="size-7 text-gold" aria-hidden />}
+      />
     );
   }
 
@@ -62,7 +64,7 @@ export function CartView({ products, currencies, defaultCurrency }: { products: 
                   ) : (
                     <span className="font-bold text-fg-muted">Plato no disponible</span>
                   )}
-                  <span className="shrink-0 font-bold tabular-nums">{l.lineCents !== null ? formatCents(l.lineCents, currency) : "—"}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-gold">{l.lineCents !== null ? formatCents(l.lineCents, currency) : "—"}</span>
                 </div>
                 {l.problem && <p className="text-sm text-danger">{l.problem}</p>}
                 <div className="flex flex-wrap items-center gap-3">
@@ -100,14 +102,14 @@ export function CartView({ products, currencies, defaultCurrency }: { products: 
       <aside className="flex flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-line lg:sticky lg:top-24">
         <div className="flex items-baseline justify-between gap-4">
           <span className="text-fg-muted">Subtotal</span>
-          <span className="text-2xl font-extrabold tabular-nums">{formatCents(subtotalCents, currency)}</span>
+          <span className="text-2xl font-extrabold tabular-nums text-gold">{formatCents(subtotalCents, currency)}</span>
         </div>
         <p className="text-xs text-fg-subtle">El delivery se suma en el siguiente paso. El total final se confirma al registrar el pedido.</p>
         {hasProblems ? (
           <p className="text-sm text-danger">Resuelve los avisos en rojo para continuar.</p>
         ) : (
-          <ButtonLink href="/checkout" size="lg">
-            Continuar
+          <ButtonLink href="/checkout" size="lg" className="uppercase tracking-wide">
+            Continuar pedido
           </ButtonLink>
         )}
         <Link href="/menu" className="text-center text-sm font-bold text-fg-muted hover:text-fg">

@@ -6,12 +6,12 @@ type Variant = "primary" | "secondary" | "gold" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-control font-bold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-control font-bold select-none transition-[background-color,color,box-shadow,transform] duration-[var(--duration-fast)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "bg-transparent text-fg ring-1 ring-inset ring-line-strong hover:ring-fg-muted",
-  gold: "bg-gold text-on-gold hover:brightness-110",
+  gold: "bg-gold text-on-gold hover:bg-gold-hover",
   ghost: "text-fg-muted hover:bg-surface-2 hover:text-fg",
   danger: "bg-transparent text-danger ring-1 ring-inset ring-danger/50 hover:bg-danger-soft",
 };

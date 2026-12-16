@@ -11,9 +11,12 @@ export function ContactSection({ settings }: { settings: SiteSettings }) {
 
   return (
     <section id="contacto" aria-labelledby="contacto-titulo" className="scroll-mt-20">
-      <div className="grid gap-8 rounded-panel border border-line p-6 sm:p-10 md:grid-cols-[1fr_1.2fr]">
-        <div className="flex flex-col gap-5">
-          <h2 id="contacto-titulo" className="display text-6xl">
+      <div className="reveal relative isolate grid gap-10 overflow-hidden rounded-panel bg-surface p-6 ring-1 ring-line sm:p-10 md:grid-cols-[1fr_1.2fr]">
+        <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 -z-10 size-72 rounded-full bg-primary/20 blur-3xl" />
+        <div aria-hidden className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-gold via-primary to-transparent" />
+        <div className="flex flex-col items-start gap-5">
+          <p className="eyebrow eyebrow-start">Delivery o retiro</p>
+          <h2 id="contacto-titulo" className="display text-6xl sm:text-7xl">
             Pide ya
           </h2>
           <p className="max-w-[40ch] text-fg-muted">
@@ -21,19 +24,19 @@ export function ContactSection({ settings }: { settings: SiteSettings }) {
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
             {whatsapp && (
-              <ExternalButtonLink href={whatsapp} size="lg">
+              <ExternalButtonLink href={whatsapp} size="lg" className="shadow-[var(--shadow-glow-red)]">
                 <MessageCircle className="size-5" aria-hidden /> WhatsApp
               </ExternalButtonLink>
             )}
             {instagram && (
-              <ExternalButtonLink href={instagram} size="lg" variant="secondary">
+              <ExternalButtonLink href={instagram} size="lg" variant="secondary" className="hover:text-gold hover:ring-gold">
                 <AtSign className="size-5" aria-hidden /> {settings.instagram}
               </ExternalButtonLink>
             )}
           </div>
         </div>
 
-        <dl className="grid content-start gap-6 sm:grid-cols-2">
+        <dl className="grid content-start gap-6 sm:grid-cols-2 md:border-l md:border-line md:pl-10">
           {settings.deliveryArea && (
             <div className="flex flex-col gap-1">
               <dt className="flex items-center gap-2 text-sm font-bold text-gold">
