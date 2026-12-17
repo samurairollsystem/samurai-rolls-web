@@ -54,7 +54,7 @@ export function MediaLibrary({ initialAssets }: { initialAssets: AdminMediaAsset
       </section>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0 overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <ul className="flex w-max gap-2" aria-label="Carpetas">
             {(["all", ...MEDIA_FOLDERS] as const).map((f) => (
               <li key={f}>
@@ -88,7 +88,7 @@ export function MediaLibrary({ initialAssets }: { initialAssets: AdminMediaAsset
             : "No hay imágenes con ese filtro."}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
           {visible.map((a) => (
             <li key={a.id}>
               <button

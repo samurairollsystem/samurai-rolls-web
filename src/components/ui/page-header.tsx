@@ -13,11 +13,11 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-4 pb-8 pt-10 sm:pt-14">
+    <header className="flex flex-col gap-3 pb-6 pt-8 sm:gap-4 sm:pb-8 sm:pt-12">
       {eyebrow && <p className="eyebrow eyebrow-start animate-fade-up">{eyebrow}</p>}
-      <h1 className="display animate-fade-up text-6xl [animation-delay:60ms] sm:text-7xl">{title}</h1>
+      <h1 className="display animate-fade-up text-5xl [animation-delay:60ms] sm:text-6xl lg:text-7xl">{title}</h1>
       {description && (
-        <p className="max-w-[60ch] animate-fade-up text-base leading-relaxed text-fg-muted [animation-delay:120ms]">{description}</p>
+        <p className="max-w-[60ch] animate-fade-up text-sm leading-relaxed text-fg-muted [animation-delay:120ms] sm:text-base">{description}</p>
       )}
       {children}
     </header>

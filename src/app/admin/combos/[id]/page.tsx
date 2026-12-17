@@ -16,10 +16,10 @@ export default async function EditComboPage({ params, searchParams }: PageProps<
   const [product, categories, assets, items] = await Promise.all([getAdminProduct(id), listAdminCategories(), listMediaAssets(), listAdminProducts("item")]);
   if (!product || product.kind !== "combo") notFound();
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
+    <div className="mx-auto flex max-w-4xl xl:max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/combos" label="Combos" />
-        <h1 className="display text-6xl">{product.name}</h1>
+        <h1 className="display text-6xl xl:text-5xl">{product.name}</h1>
       </header>
       <ProductForm key={product.id} kind="combo" product={product} categories={categories} assets={assets} items={items} created={creado === "1"} />
     </div>

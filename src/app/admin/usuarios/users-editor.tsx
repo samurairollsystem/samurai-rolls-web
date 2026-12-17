@@ -146,11 +146,11 @@ export function UsersEditor({ users, myId, emptyText }: { users: StaffUser[]; my
         </Button>
       )}
       {users.length === 0 && <p className="rounded-panel bg-surface p-6 text-fg-muted ring-1 ring-line">{emptyText}</p>}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3 xl:gap-2">
         {users.map((u) => (
-          <li key={u.id} className={editing === u.id ? "rounded-panel bg-surface p-5 ring-1 ring-gold" : "rounded-panel bg-surface p-4 ring-1 ring-line"}>
+          <li key={u.id} className={editing === u.id ? "rounded-panel bg-surface p-5 ring-1 ring-gold" : "rounded-panel bg-surface p-4 ring-1 ring-line xl:py-2.5"}>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="flex min-w-0 flex-1 flex-col">
+              <span className="flex min-w-0 flex-1 flex-col xl:flex-row xl:flex-wrap xl:items-baseline xl:gap-x-3">
                 <span className="font-bold">
                   {u.fullName || u.email}
                   {u.id === myId && <span className="text-sm font-normal text-fg-subtle"> (tú)</span>}

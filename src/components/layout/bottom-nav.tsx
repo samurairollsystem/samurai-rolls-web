@@ -16,7 +16,8 @@ const items: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/promociones", label: "Promos", icon: Tag },
 ];
 
-const itemClass = "relative flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors";
+const itemClass =
+  "relative flex h-16 w-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-[11px] font-bold transition-colors focus-visible:outline-offset-[-2px]";
 
 export function BottomNav() {
   const pathname = usePathname();

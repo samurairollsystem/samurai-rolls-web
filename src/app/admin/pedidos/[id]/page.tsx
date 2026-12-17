@@ -65,12 +65,12 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
   const waCustomer = buildWhatsAppLink(phoneDigits, `Hola ${order.customerName.split(" ")[0]}, te escribimos de Samurai Rolls por tu pedido ${order.orderNumber}.`);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 xl:max-w-6xl">
       <AutoRefresh seconds={30} />
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/pedidos" label="Pedidos" />
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="display text-6xl">{order.orderNumber}</h1>
+          <h1 className="display text-6xl xl:text-5xl">{order.orderNumber}</h1>
           <Badge tone={order.status === "cancelled" ? "danger" : order.status === "pending_payment" ? "warning" : "gold"}>{ORDER_STATUS_LABELS[order.status]}</Badge>
         </div>
         {order.status !== "pending_payment" && order.status !== "cancelled" && (
@@ -100,9 +100,10 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
         </p>
       </header>
 
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-rows-[repeat(5,auto)_1fr] xl:gap-x-6 xl:gap-y-0">
       {/* 1. Pago: lo primero que hay que resolver */}
       {order.status === "pending_payment" && canCash && (
-        <section className="flex flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-gold/60 sm:p-6">
+        <section className="flex flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-gold/60 sm:p-6 xl:col-start-1 xl:mb-6">
           <h2 className="display text-3xl">Verificar pago</h2>
           {order.deliveryFeePending && (
             <p className="rounded-card bg-warning-soft p-3 text-sm text-warning">
@@ -152,17 +153,17 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
 
       {/* 2. Avance en cocina y entrega */}
       {canAdvance && step && (
-        <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
+        <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6 xl:col-start-1 xl:mb-6">
           <h2 className="display text-3xl">Siguiente paso</h2>
           <AdvanceOrder orderId={order.id} next={step.next} label={step.label} />
         </section>
       )}
 
       {canCash && order.status !== "cancelled" && messageRows.length > 0 && (
-        <CustomerMessages orderId={order.id} rows={messageRows} apiEnabled={isWhatsAppApiEnabled()} />
+        <CustomerMessages orderId={order.id} rows={messageRows} apiEnabled={isWhatsAppApiEnabled()} className="xl:col-start-1 xl:mb-6" />
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 xl:col-start-2 xl:row-span-6 xl:row-start-1 xl:grid-cols-1 xl:self-start">
         <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line">
           <h2 className="display text-3xl">Platos</h2>
           <ul className="flex flex-col gap-3 text-sm">
@@ -237,7 +238,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
         </section>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line">
+      <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line xl:col-start-1 xl:mb-6">
         <h2 className="display text-3xl">Historial</h2>
         <ol className="flex flex-col gap-2 text-sm">
           {order.events.map((e) => (
@@ -263,8 +264,9 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
         )}
       </section>
 
-      {canCash && order.status !== "delivered" && order.status !== "cancelled" && <CancelOrder orderId={order.id} />}
-      {order.status === "cancelled" && order.cancelReason && <p className="text-sm text-danger">Cancelado: {order.cancelReason}</p>}
+      {canCash && order.status !== "delivered" && order.status !== "cancelled" && <CancelOrder orderId={order.id} className="xl:col-start-1 xl:justify-self-start" />}
+      {order.status === "cancelled" && order.cancelReason && <p className="text-sm text-danger xl:col-start-1">Cancelado: {order.cancelReason}</p>}
+      </div>
     </div>
   );
 }

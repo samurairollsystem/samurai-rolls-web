@@ -79,7 +79,7 @@ function PromotionForm({
       </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-2 text-sm font-semibold">Platos y combos de la promoción</legend>
-        <div className="grid max-h-64 gap-2 overflow-y-auto rounded-card bg-bg p-3 ring-1 ring-line sm:grid-cols-2">
+        <div className="grid max-h-64 gap-2 overflow-y-auto rounded-card bg-bg p-3 ring-1 ring-line sm:grid-cols-2 xl:grid-cols-3">
           {products.map((p) => (
             <label key={p.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="productIds" value={p.id} defaultChecked={promo?.productIds.includes(p.id)} className="size-4 accent-gold" />
@@ -125,8 +125,8 @@ export function PromotionsEditor({ promotions, products, assets: initialAssets }
               <PromotionForm promo={p} products={products} assets={assets} onAssetsChange={addAsset} onDone={() => setEditing(null)} />
             </li>
           ) : (
-            <li key={p.id} className="flex flex-wrap items-center gap-4 rounded-panel bg-surface p-4 ring-1 ring-line">
-              <span className="relative size-16 shrink-0 overflow-hidden rounded-card bg-bg ring-1 ring-line">
+            <li key={p.id} className="flex flex-wrap items-center gap-4 rounded-panel bg-surface p-4 ring-1 ring-line xl:py-3">
+              <span className="relative size-16 shrink-0 overflow-hidden rounded-card bg-bg ring-1 ring-line xl:size-12">
                 {p.imageUrl ? <Image src={p.imageUrl} alt="" fill sizes="64px" className="object-cover" /> : <ImageOff className="absolute inset-0 m-auto size-4 text-fg-subtle" aria-hidden />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">

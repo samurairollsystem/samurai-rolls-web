@@ -11,9 +11,9 @@ export default async function BannersPage() {
   const staff = await requireStaff(["admin"]);
   const [banners, assets] = await Promise.all([listAdminBanners(), listMediaAssets()]);
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex max-w-5xl xl:max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Biblioteca multimedia</h1>
+        <h1 className="display text-6xl xl:text-5xl">Biblioteca multimedia</h1>
         <p className="max-w-[60ch] text-fg-muted">Banners de la página de inicio: imagen, texto y botón.</p>
       </header>
       <SectionTabs section="biblioteca" roles={staff.roles} />

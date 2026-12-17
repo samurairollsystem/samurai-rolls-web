@@ -19,12 +19,12 @@ export type MessageRow = {
 const when = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", hour: "numeric", minute: "2-digit" });
 
 /** Avisos al cliente: un botón por mensaje, con el texto listo en WhatsApp. */
-export function CustomerMessages({ orderId, rows, apiEnabled }: { orderId: string; rows: MessageRow[]; apiEnabled: boolean }) {
+export function CustomerMessages({ orderId, rows, apiEnabled, className }: { orderId: string; rows: MessageRow[]; apiEnabled: boolean; className?: string }) {
   const [, start] = useTransition();
   const [justSent, setJustSent] = useState<NotificationKind[]>([]);
 
   return (
-    <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
+    <section className={cn("flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6", className)}>
       <div className="flex flex-col gap-1">
         <h2 className="display text-3xl">Mensajes al cliente</h2>
         <p className="text-sm text-fg-muted">

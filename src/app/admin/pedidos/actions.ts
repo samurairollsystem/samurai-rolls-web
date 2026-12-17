@@ -60,7 +60,10 @@ export async function adjustOrderAction(_prev: OpState, formData: FormData): Pro
   const fee = parseMoneyInput(String(formData.get("deliveryFee") ?? "")) ?? 0;
   const discount = parseMoneyInput(String(formData.get("discount") ?? "")) ?? 0;
   if (Number.isNaN(fee) || Number.isNaN(discount)) return { error: "Monto no válido. Ejemplo: 3,50" };
-  const r = await setOrderAdjustments(orderId, discount, fee);
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 3) return { error: "Escribe el motivo del ajuste." };
+  if (reason.length > 300) return { error: "El motivo es demasiado largo (máximo 300 caracteres)." };
+  const r = await setOrderAdjustments(orderId, discount, fee, reason);
   return r.ok ? done(orderId, "Total actualizado. Avísale al cliente el nuevo monto.") : { error: r.error };
 }
 

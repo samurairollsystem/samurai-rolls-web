@@ -31,7 +31,7 @@ export function StoreHeader({ settings, categories }: Props) {
 
   // Cierra el menú al navegar (con Cache Components la ruta anterior
   // queda montada en <Activity>, así que el estado no se reinicia solo).
-  if (open && openedAt !== pathname) setOpen(false);
+  const menuOpen = open && openedAt === pathname;
 
   // Header más compacto y opaco al hacer scroll
   useEffect(() => {
@@ -42,15 +42,15 @@ export function StoreHeader({ settings, categories }: Props) {
   }, []);
 
   // Modal: foco atrapado (Tab/Shift+Tab), Escape cierra y el foco vuelve al botón «Abrir menú».
-  useFocusTrap(panelRef, open, { onEscape: () => setOpen(false) });
+  useFocusTrap(panelRef, menuOpen, { onEscape: () => setOpen(false) });
   useEffect(() => {
-    if (!open) return;
+    if (!menuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [open]);
+  }, [menuOpen]);
 
   const whatsapp = buildWhatsAppLink(settings.whatsapp, `Hola ${settings.businessName}, quisiera hacer un pedido.`);
 
@@ -63,14 +63,14 @@ export function StoreHeader({ settings, categories }: Props) {
     >
       <div
         className={cn(
-          "mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 transition-[height] duration-[var(--duration-base)] sm:px-8",
+          "mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 transition-[height] duration-[var(--duration-base)] sm:gap-4 sm:px-6 lg:px-8",
           scrolled ? "h-16" : "h-16 md:h-20",
         )}
       >
         <BrandMark settings={settings} />
 
         <nav aria-label="Principal" className="hidden md:block">
-          <ul className="flex items-center gap-1">
+          <ul className="flex items-center gap-0.5 lg:gap-1">
             {storeNav.map((item) => {
               const active = !item.href.includes("#") && isActivePath(pathname, item.href);
               return (
@@ -79,7 +79,7 @@ export function StoreHeader({ settings, categories }: Props) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group relative inline-flex h-11 items-center px-3 text-sm font-bold uppercase tracking-[0.12em] transition-colors",
+                      "group relative inline-flex h-11 items-center px-2.5 text-xs font-bold uppercase tracking-[0.1em] transition-colors lg:px-3 lg:text-sm lg:tracking-[0.12em]",
                       active ? "text-gold" : "text-fg-muted hover:text-fg",
                     )}
                   >
@@ -125,7 +125,7 @@ export function StoreHeader({ settings, categories }: Props) {
               setOpenedAt(pathname);
               setOpen(true);
             }}
-            aria-expanded={open}
+            aria-expanded={menuOpen}
             aria-controls="menu-movil"
             className="inline-flex size-11 items-center justify-center rounded-control text-fg ring-1 ring-inset ring-line-strong md:hidden"
           >
@@ -136,7 +136,7 @@ export function StoreHeader({ settings, categories }: Props) {
       </div>
 
       {/* Portal a <body>: el backdrop-blur del header crearía un contexto que confina "fixed" */}
-      {open &&
+      {menuOpen &&
         createPortal(
           <div className="fixed inset-0 z-50 md:hidden">
             <button type="button" tabIndex={-1} aria-label="Cerrar menú" className="absolute inset-0 animate-[fade-in_200ms_ease-out] bg-black/70" onClick={() => setOpen(false)} />
@@ -191,7 +191,7 @@ export function StoreHeader({ settings, categories }: Props) {
                         <Link
                           href={`/menu/${c.slug}`}
                           onClick={() => setOpen(false)}
-                          className="inline-flex h-10 items-center rounded-full px-4 text-sm font-bold text-fg ring-1 ring-inset ring-gold/50 hover:bg-gold-soft"
+                          className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-fg ring-1 ring-inset ring-gold/50 hover:bg-gold-soft"
                         >
                           {c.name}
                         </Link>

@@ -11,9 +11,9 @@ export default async function MediaLibraryPage() {
   const assets = await listMediaAssets();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8">
+    <div className="mx-auto flex max-w-6xl xl:max-w-7xl flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Biblioteca multimedia</h1>
+        <h1 className="display text-6xl xl:text-5xl">Biblioteca multimedia</h1>
         <p className="max-w-[64ch] text-fg-muted">
           Todas las imágenes de la tienda salen de aquí. Al sustituir una imagen, cambia a la vez en todos los lugares donde se usa,
           sin publicar de nuevo la web. Las imágenes en uso no se pueden eliminar.

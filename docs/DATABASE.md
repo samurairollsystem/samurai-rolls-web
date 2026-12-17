@@ -1,6 +1,6 @@
 # Base de datos — Samurai Rolls
 
-PostgreSQL en Supabase. Todo el esquema vive en `supabase/migrations/` (nueve migraciones incrementales, sin operaciones destructivas). Los tipos TypeScript se generan desde ahí: `npm run gen:types` → `src/types/database.ts`.
+PostgreSQL en Supabase. Todo el esquema vive en `supabase/migrations/` (migraciones incrementales, sin operaciones destructivas). Los tipos TypeScript se generan desde ahí: `npm run gen:types` → `src/types/database.ts`.
 
 > **Regla:** toda la información comercial (productos, precios, métodos de pago, datos bancarios, tasas, horarios, zonas, personal) se carga **desde el panel**. Las migraciones solo crean estructura. La única fila que crean es la configuración inicial de la tienda, que nace **con pedidos desactivados** (`orders_enabled = false`).
 
@@ -49,7 +49,7 @@ erDiagram
 | Multimedia | `media_assets` + vista `media_usage` |
 | Contenido | `banners`, `promotions`, `promotion_products` |
 | Configuración | `store_settings` (fila única), `payment_methods`, `payment_method_details`, `exchange_rates` |
-| Delivery | `delivery_zones`, `drivers`, `deliveries` |
+| Delivery | `delivery_zones`, `drivers`, `deliveries`; motor de delivery: `delivery_config` (fila única con el origen), `delivery_surcharges`, `delivery_quotes`, `delivery_provider_calls` |
 | Pedidos | `orders`, `order_items`, `order_events` |
 | Pagos | `payments` |
 | Finanzas | `driver_settlements`, `driver_settlement_items`, `expenses` |
@@ -95,7 +95,8 @@ Los efectos los produce otro trigger (`orders_after_status_change`), así ocurre
 | `approve_payment(id)` | Caja, admin | Bloquea pago y pedido (`FOR UPDATE`), aprueba y confirma; el trigger crea la comanda. **Idempotente**: aprobar dos veces no duplica nada. |
 | `start_payment_review`, `reject_payment` (motivo obligatorio), `create_payment_for_order` | Caja, admin | Verificación manual |
 | `record_refund` | Admin | Registra un reembolso sobre un pago aprobado |
-| `set_order_adjustments` | Caja, admin | Descuento y costo de delivery manual (solo antes del pago). Actualiza el pago pendiente. |
+| `set_order_adjustments` | Caja, admin | Descuento y costo de delivery manual (solo antes del pago), con **motivo obligatorio** que queda en `order_events` junto al costo anterior y el nuevo. Actualiza el pago pendiente. La versión sin motivo ya no se puede ejecutar desde la API. |
+| `purge_delivery_quotes` | Servidor (`service_role`) | Borra cotizaciones de delivery vencidas y sin usar |
 | `set_order_status` | Cocina (preparing/ready), caja, admin | Cambios de estado con permisos por rol |
 | `assign_delivery` | Caja, admin | Asigna repartidor y su pago |
 | `driver_update_delivery` | Repartidor | Solo **sus** entregas y solo el estado; el pedido avanza con la entrega |
@@ -141,3 +142,12 @@ El servicio corre en la PC del local, junto a la impresora térmica de 80 mm, co
 2. Imprime el `payload`, que es una instantánea del pedido. No necesita consultar nada más.
 3. Si sale bien llama a `complete_print_job(id, 'pos-cocina')`; si falla, a `fail_print_job(id, 'pos-cocina', 'motivo')`. Tras un fallo, el trabajo vuelve a la cola hasta `max_attempts` intentos.
 4. Si el servicio se cae a mitad de un trabajo, ese trabajo se vuelve a tomar pasados 5 minutos.
+
+## 8. Motor de delivery (migración 20261217000100)
+
+- **Apagado por defecto** (`delivery_config.engine_enabled = false`). Apagado, `create_order()` cobra la tarifa fija de la zona elegida, igual que antes, y guarda `delivery_fee_source = 'zone_fixed'` con su desglose.
+- **Encendido**, `create_order()` solo acepta el costo de una cotización (`delivery.quote_id`) que escribió el servidor: la bloquea (`FOR UPDATE`), rechaza las vencidas, usadas o fuera de cobertura, copia costo y desglose al pedido y la marca como usada. Sin cotización verificada aplica la contingencia «costo por confirmar» (política `manual`) o rechaza (política `block`).
+- **Copia inmutable:** `orders.delivery_fee_breakdown`, `delivery_quote_id`, `delivery_lat` y `delivery_lng` no se modifican después de crear el pedido. El costo, el estado «por confirmar» y su fuente solo cambian con `set_order_adjustments` (activador `orders_delivery_guard`).
+- **Zonas:** las existentes quedan en `pricing_mode = 'fixed'` con sus tarifas. Una zona `free` no admite tarifas; una zona `distance` exige base y precio por km. Cada cambio de zonas, recargos u origen sube `delivery_config.tariff_version`.
+- **RLS:** cotizaciones y registro de llamadas solo los escribe el servidor; caja y admin leen cotizaciones; solo admin edita configuración, zonas y recargos.
+- Pruebas: `supabase/tests/delivery-engine.mjs` (parte de `npm run test:db`).

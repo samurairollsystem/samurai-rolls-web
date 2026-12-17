@@ -52,10 +52,11 @@ function ProductFormInner({ kind, product, categories, assets: initialAssets, it
   const listHref = kind === "combo" ? "/admin/combos" : "/admin/productos";
 
   return (
-    <GuardedForm action={action} state={state} backHref={listHref} backLabel={kind === "combo" ? "Volver a combos" : "Volver a productos"} className="flex flex-col gap-8">
+    <GuardedForm action={action} state={state} backHref={listHref} backLabel={kind === "combo" ? "Volver a combos" : "Volver a productos"} className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:items-start xl:gap-6">
       <input type="hidden" name="id" value={product?.id ?? ""} />
       <input type="hidden" name="kind" value={kind} />
 
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
       <FormSection title="Datos principales">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -121,6 +122,9 @@ function ProductFormInner({ kind, product, categories, assets: initialAssets, it
       </FormSection>
 
       {kind === "combo" && <ComboComponents items={items} initial={product?.components ?? []} />}
+      </div>
+
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
 
       <FormSection title="Fotos">
         <MediaListPicker
@@ -135,14 +139,15 @@ function ProductFormInner({ kind, product, categories, assets: initialAssets, it
       </FormSection>
 
       <FormSection title="Visibilidad">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
           <CheckboxField name="isActive" label="Visible en la tienda" hint={`Desmarcar oculta el ${noun} sin borrarlo.`} defaultChecked={product?.isActive ?? true} />
           <CheckboxField name="isAvailable" label="Disponible hoy" hint="Desmárcalo si se agotó: se ve, pero no se puede pedir." defaultChecked={product?.isAvailable ?? true} />
           <CheckboxField name="isFeatured" label="Destacado" hint="Aparece en la página de inicio." defaultChecked={product?.isFeatured ?? false} />
         </div>
       </FormSection>
+      </div>
 
-      <FormFooter pending={pending} state={state} label={product ? "Guardar cambios" : `Crear ${noun}`} savedText="Guardado. Ya se ve en la tienda." />
+      <FormFooter className="xl:col-span-2" pending={pending} state={state} label={product ? "Guardar cambios" : `Crear ${noun}`} savedText="Guardado. Ya se ve en la tienda." />
     </GuardedForm>
   );
 }

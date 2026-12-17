@@ -188,6 +188,8 @@ export type Database = {
           is_default: boolean;
           created_at: string;
           updated_at: string;
+          lat: number | null;
+          lng: number | null;
         };
         Insert: {
           id?: string;
@@ -199,6 +201,8 @@ export type Database = {
           is_default?: boolean;
           created_at?: string;
           updated_at?: string;
+          lat?: number | null;
+          lng?: number | null;
         };
         Update: {
           id?: string;
@@ -210,6 +214,8 @@ export type Database = {
           is_default?: boolean;
           created_at?: string;
           updated_at?: string;
+          lat?: number | null;
+          lng?: number | null;
         };
         Relationships: [
           {
@@ -341,6 +347,227 @@ export type Database = {
           },
         ];
       };
+      delivery_config: {
+        Row: {
+          id: number;
+          origin_name: string;
+          origin_address: string;
+          origin_lat: number;
+          origin_lng: number;
+          origin_place_id: string | null;
+          origin_active: boolean;
+          provider: Database["public"]["Enums"]["delivery_provider"];
+          max_distance_km: number | null;
+          quote_ttl_minutes: number;
+          route_cache_hours: number;
+          fallback_policy: Database["public"]["Enums"]["delivery_fallback_policy"];
+          rounding_step_usd_cents: number;
+          daily_route_cap: number;
+          tariff_version: number;
+          engine_enabled: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          origin_name: string;
+          origin_address?: string;
+          origin_lat: number;
+          origin_lng: number;
+          origin_place_id?: string | null;
+          origin_active?: boolean;
+          provider?: Database["public"]["Enums"]["delivery_provider"];
+          max_distance_km?: number | null;
+          quote_ttl_minutes?: number;
+          route_cache_hours?: number;
+          fallback_policy?: Database["public"]["Enums"]["delivery_fallback_policy"];
+          rounding_step_usd_cents?: number;
+          daily_route_cap?: number;
+          tariff_version?: number;
+          engine_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          origin_name?: string;
+          origin_address?: string;
+          origin_lat?: number;
+          origin_lng?: number;
+          origin_place_id?: string | null;
+          origin_active?: boolean;
+          provider?: Database["public"]["Enums"]["delivery_provider"];
+          max_distance_km?: number | null;
+          quote_ttl_minutes?: number;
+          route_cache_hours?: number;
+          fallback_policy?: Database["public"]["Enums"]["delivery_fallback_policy"];
+          rounding_step_usd_cents?: number;
+          daily_route_cap?: number;
+          tariff_version?: number;
+          engine_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+        ];
+      };
+      delivery_provider_calls: {
+        Row: {
+          id: number;
+          provider: Database["public"]["Enums"]["delivery_provider"];
+          kind: Database["public"]["Enums"]["delivery_call_kind"];
+          status: string;
+          latency_ms: number | null;
+          quote_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: never;
+          provider: Database["public"]["Enums"]["delivery_provider"];
+          kind: Database["public"]["Enums"]["delivery_call_kind"];
+          status: string;
+          latency_ms?: number | null;
+          quote_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: never;
+          provider?: Database["public"]["Enums"]["delivery_provider"];
+          kind?: Database["public"]["Enums"]["delivery_call_kind"];
+          status?: string;
+          latency_ms?: number | null;
+          quote_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_provider_calls_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      delivery_quotes: {
+        Row: {
+          id: string;
+          status: Database["public"]["Enums"]["delivery_quote_status"];
+          dest_lat: number;
+          dest_lng: number;
+          address_text: string;
+          zone_id: string | null;
+          distance_m: number | null;
+          provider: Database["public"]["Enums"]["delivery_provider"] | null;
+          fee_usd_cents: number | null;
+          breakdown: Json;
+          visitor_hash: string | null;
+          tariff_version: number;
+          created_at: string;
+          expires_at: string;
+          used_by_order_id: string | null;
+          used_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          status: Database["public"]["Enums"]["delivery_quote_status"];
+          dest_lat: number;
+          dest_lng: number;
+          address_text?: string;
+          zone_id?: string | null;
+          distance_m?: number | null;
+          provider?: Database["public"]["Enums"]["delivery_provider"] | null;
+          fee_usd_cents?: number | null;
+          breakdown?: Json;
+          visitor_hash?: string | null;
+          tariff_version: number;
+          created_at?: string;
+          expires_at: string;
+          used_by_order_id?: string | null;
+          used_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          status?: Database["public"]["Enums"]["delivery_quote_status"];
+          dest_lat?: number;
+          dest_lng?: number;
+          address_text?: string;
+          zone_id?: string | null;
+          distance_m?: number | null;
+          provider?: Database["public"]["Enums"]["delivery_provider"] | null;
+          fee_usd_cents?: number | null;
+          breakdown?: Json;
+          visitor_hash?: string | null;
+          tariff_version?: number;
+          created_at?: string;
+          expires_at?: string;
+          used_by_order_id?: string | null;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_quotes_used_by_order_id_fkey";
+            columns: ["used_by_order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "delivery_quotes_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      delivery_surcharges: {
+        Row: {
+          id: string;
+          name: string;
+          amount_usd_cents: number;
+          days: number[];
+          starts_at: unknown | null;
+          ends_at: unknown | null;
+          zone_id: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          amount_usd_cents: number;
+          days?: number[];
+          starts_at?: unknown | null;
+          ends_at?: unknown | null;
+          zone_id?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          amount_usd_cents?: number;
+          days?: number[];
+          starts_at?: unknown | null;
+          ends_at?: unknown | null;
+          zone_id?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_surcharges_zone_id_fkey";
+            columns: ["zone_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_zones";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       delivery_zones: {
         Row: {
           id: string;
@@ -352,6 +579,19 @@ export type Database = {
           sort_order: number;
           created_at: string;
           updated_at: string;
+          pricing_mode: Database["public"]["Enums"]["delivery_pricing_mode"];
+          priority: number;
+          area: Json | null;
+          min_lat: number | null;
+          max_lat: number | null;
+          min_lng: number | null;
+          max_lng: number | null;
+          base_usd_cents: number | null;
+          per_km_usd_cents: number | null;
+          surcharge_usd_cents: number | null;
+          min_fee_usd_cents: number | null;
+          max_fee_usd_cents: number | null;
+          max_distance_km: number | null;
         };
         Insert: {
           id?: string;
@@ -363,6 +603,19 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
           updated_at?: string;
+          pricing_mode?: Database["public"]["Enums"]["delivery_pricing_mode"];
+          priority?: number;
+          area?: Json | null;
+          min_lat?: number | null;
+          max_lat?: number | null;
+          min_lng?: number | null;
+          max_lng?: number | null;
+          base_usd_cents?: number | null;
+          per_km_usd_cents?: number | null;
+          surcharge_usd_cents?: number | null;
+          min_fee_usd_cents?: number | null;
+          max_fee_usd_cents?: number | null;
+          max_distance_km?: number | null;
         };
         Update: {
           id?: string;
@@ -374,6 +627,19 @@ export type Database = {
           sort_order?: number;
           created_at?: string;
           updated_at?: string;
+          pricing_mode?: Database["public"]["Enums"]["delivery_pricing_mode"];
+          priority?: number;
+          area?: Json | null;
+          min_lat?: number | null;
+          max_lat?: number | null;
+          min_lng?: number | null;
+          max_lng?: number | null;
+          base_usd_cents?: number | null;
+          per_km_usd_cents?: number | null;
+          surcharge_usd_cents?: number | null;
+          min_fee_usd_cents?: number | null;
+          max_fee_usd_cents?: number | null;
+          max_distance_km?: number | null;
         };
         Relationships: [
         ];
@@ -830,6 +1096,11 @@ export type Database = {
           cancel_reason: string | null;
           created_at: string;
           updated_at: string;
+          delivery_quote_id: string | null;
+          delivery_fee_breakdown: Json;
+          delivery_lat: number | null;
+          delivery_lng: number | null;
+          delivery_fee_source: Database["public"]["Enums"]["delivery_fee_source"] | null;
         };
         Insert: {
           id?: string;
@@ -863,6 +1134,11 @@ export type Database = {
           cancel_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          delivery_quote_id?: string | null;
+          delivery_fee_breakdown?: Json;
+          delivery_lat?: number | null;
+          delivery_lng?: number | null;
+          delivery_fee_source?: Database["public"]["Enums"]["delivery_fee_source"] | null;
         };
         Update: {
           id?: string;
@@ -896,6 +1172,11 @@ export type Database = {
           cancel_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          delivery_quote_id?: string | null;
+          delivery_fee_breakdown?: Json;
+          delivery_lat?: number | null;
+          delivery_lng?: number | null;
+          delivery_fee_source?: Database["public"]["Enums"]["delivery_fee_source"] | null;
         };
         Relationships: [
           {
@@ -903,6 +1184,13 @@ export type Database = {
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "orders_delivery_quote_id_fkey";
+            columns: ["delivery_quote_id"];
+            isOneToOne: true;
+            referencedRelation: "delivery_quotes";
             referencedColumns: ["id"];
           },
           {
@@ -1689,6 +1977,10 @@ export type Database = {
         Args: { p_from: Database["public"]["Enums"]["order_status"]; p_to: Database["public"]["Enums"]["order_status"]; p_fulfillment: Database["public"]["Enums"]["fulfillment_type"] };
         Returns: boolean;
       };
+      purge_delivery_quotes: {
+        Args: { p_older_than?: unknown };
+        Returns: number;
+      };
       record_refund: {
         Args: { p_payment_id: string; p_note: string };
         Returns: undefined;
@@ -1714,7 +2006,7 @@ export type Database = {
         Returns: undefined;
       };
       set_order_adjustments: {
-        Args: { p_order_id: string; p_discount_cents: number; p_delivery_fee_cents: number };
+        Args: { p_order_id: string; p_discount_cents: number; p_delivery_fee_cents: number } | { p_order_id: string; p_discount_cents: number; p_delivery_fee_cents: number; p_reason: string };
         Returns: undefined;
       };
       set_order_status: {
@@ -1729,6 +2021,12 @@ export type Database = {
     Enums: {
       banner_placement: "home_promo" | "editorial";
       currency_code: "USD" | "VES";
+      delivery_call_kind: "route" | "geocode";
+      delivery_fallback_policy: "manual" | "block";
+      delivery_fee_source: "engine" | "zone_fixed" | "manual";
+      delivery_pricing_mode: "free" | "distance" | "fixed";
+      delivery_provider: "google" | "mapbox";
+      delivery_quote_status: "verified" | "free" | "out_of_coverage" | "unverified" | "rejected";
       delivery_status: "unassigned" | "assigned" | "picked_up" | "delivered" | "failed";
       fulfillment_type: "delivery" | "pickup";
       media_folder: "brand-assets" | "product-images" | "category-images" | "promotional-banners" | "homepage-media";

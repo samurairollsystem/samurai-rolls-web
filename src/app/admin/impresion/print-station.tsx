@@ -127,7 +127,7 @@ export function PrintStation({ businessName }: { businessName: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:items-start">
       <section className="flex flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -13,7 +13,7 @@ export default async function NewCategoryPage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/categorias" label="Categorías" />
-        <h1 className="display text-6xl">Nueva categoría</h1>
+        <h1 className="display text-6xl xl:text-5xl">Nueva categoría</h1>
       </header>
       <CategoryForm assets={assets} />
     </div>

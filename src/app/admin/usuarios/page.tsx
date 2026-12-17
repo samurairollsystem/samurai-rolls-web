@@ -37,12 +37,12 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/usua
   const filtering = !!(query.q || query.rol || query.estado);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 xl:max-w-6xl">
       <Suspense fallback={null}>
         <RememberListUrl />
       </Suspense>
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Usuarios</h1>
+        <h1 className="display text-6xl xl:text-5xl">Usuarios</h1>
         <p className="max-w-[64ch] text-fg-muted">
           Crea las cuentas del personal y elige su rol: cada persona solo ve las funciones de su rol. Desactivar una cuenta le quita el acceso sin borrar su historial.
         </p>

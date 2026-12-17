@@ -17,13 +17,13 @@ export default async function CategoriesPage() {
   const categories = await listAdminCategories();
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8">
+    <div className="mx-auto flex max-w-5xl flex-col gap-8 xl:max-w-6xl">
       <Suspense fallback={null}>
         <RememberListUrl />
       </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl">Productos</h1>
+          <h1 className="display text-6xl xl:text-5xl">Productos</h1>
           <p className="max-w-[60ch] text-fg-muted">Secciones del menú. El orden define cómo aparecen en la tienda.</p>
         </div>
         <ButtonLink href="/admin/categorias/nueva">Nueva categoría</ButtonLink>
@@ -38,15 +38,15 @@ export default async function CategoriesPage() {
         <ul className="flex flex-col divide-y divide-line rounded-panel bg-surface ring-1 ring-line">
           {categories.map((c) => (
             <li key={c.id}>
-              <Link href={`/admin/categorias/${c.id}`} className="flex items-center gap-4 p-4 hover:bg-surface-2">
-                <span className="relative size-14 shrink-0 overflow-hidden rounded-full bg-bg ring-1 ring-gold/50">
+              <Link href={`/admin/categorias/${c.id}`} className="flex items-center gap-4 p-4 hover:bg-surface-2 xl:grid xl:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1fr)_auto] xl:gap-x-5 xl:py-2">
+                <span className="relative size-14 shrink-0 overflow-hidden rounded-full bg-bg ring-1 ring-gold/50 xl:size-10">
                   {c.imageUrl ? (
                     <Image src={c.imageUrl} alt="" fill sizes="56px" className="object-cover" />
                   ) : (
                     <ImageOff className="absolute inset-0 m-auto size-4 text-fg-subtle" aria-hidden />
                   )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col xl:contents">
                   <span className="truncate font-bold">{c.name}</span>
                   <span className="text-sm text-fg-subtle">
                     {c.productCount} {c.productCount === 1 ? "producto" : "productos"} · orden {c.sortOrder}

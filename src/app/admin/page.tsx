@@ -27,22 +27,22 @@ export default async function AdminDashboardPage() {
   const stats = await getDashboardStats();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8">
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 xl:max-w-7xl xl:gap-6">
       <AutoRefresh seconds={60} />
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
+        <h1 className="display text-6xl xl:text-5xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
         <p className="text-fg-muted">{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Datos actualizados cada minuto.</p>
       </header>
 
       {staff.roles.includes("admin") && pending.length > 0 && (
-        <section aria-labelledby="pendientes" className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-gold/40 sm:p-6">
+        <section aria-labelledby="pendientes" className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-gold/40 sm:p-6 xl:gap-2 xl:py-5">
           <h2 id="pendientes" className="display text-3xl text-gold">
             Para dejar la tienda lista
           </h2>
-          <ul className="flex flex-col divide-y divide-line">
+          <ul className="flex flex-col divide-y divide-line xl:grid xl:grid-cols-2 xl:gap-x-8 xl:divide-y-0">
             {pending.map((c) => (
-              <li key={c.label}>
-                <Link href={c.href} className="flex items-center justify-between gap-4 py-3 text-sm hover:text-gold">
+              <li key={c.label} className="xl:border-t xl:border-line">
+                <Link href={c.href} className="flex items-center justify-between gap-4 py-3 text-sm hover:text-gold xl:py-2.5">
                   {c.label}
                   <span aria-hidden className="text-fg-subtle">
                     Ir

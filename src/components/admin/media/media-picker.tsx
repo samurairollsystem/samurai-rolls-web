@@ -119,7 +119,7 @@ export function MediaPicker({
     <div className="flex flex-col gap-2">
       <input type="hidden" name={name} value={selectedId ?? ""} />
       <span className="text-sm font-semibold">{label}</span>
-      <div className={cn("relative w-full max-w-56 overflow-hidden rounded-card bg-bg ring-1 ring-line", aspect)}>
+      <div className={cn("relative w-full max-w-56 overflow-hidden rounded-card bg-bg ring-1 ring-line xl:max-w-44", aspect)}>
         {selected ? (
           <Image src={selected.url} alt={selected.altText} fill sizes="224px" className={fit === "contain" ? "object-contain p-2" : "object-cover"} />
         ) : (
@@ -202,7 +202,7 @@ export function MediaListPicker({
       ))}
       <span className="text-sm font-semibold">{label}</span>
       {hint && <p className="text-xs text-fg-subtle">{hint}</p>}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-2">
         {ids.map((id, i) => {
           const asset = byId.get(id);
           return (

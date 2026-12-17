@@ -127,11 +127,11 @@ export function FormSection({ title, description, children }: { title: string; d
  *  - Volver: regresa a la lista con sus filtros (pregunta si hay cambios).
  * Cancelar y Volver necesitan estar dentro de un <GuardedForm>.
  */
-export function FormFooter({ pending, state, label, savedText }: { pending: boolean; state: FormState; label: string; savedText: string }) {
+export function FormFooter({ pending, state, label, savedText, className }: { pending: boolean; state: FormState; label: string; savedText: string; className?: string }) {
   const guard = useFormGuard();
   const dirty = guard?.dirty ?? false;
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 border-t border-line bg-bg/95 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8">
+    <div className={cn("sticky bottom-0 z-10 -mx-5 flex flex-wrap items-center gap-3 border-t border-line bg-bg/95 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-8 sm:px-8", className)}>
       <Button type="submit" size="lg" disabled={pending} aria-busy={pending}>
         {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
         {pending ? "Guardando…" : label}

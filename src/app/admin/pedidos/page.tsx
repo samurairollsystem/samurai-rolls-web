@@ -34,17 +34,17 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
   if (canCash) after(() => sendDueFeedback());
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 xl:max-w-none">
       <Suspense fallback={null}>
         <RememberListUrl />
       </Suspense>
       <AutoRefresh />
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Pedidos</h1>
+        <h1 className="display text-6xl xl:text-5xl">Pedidos</h1>
         <p className="text-fg-muted">Se actualiza sola cada 20 segundos. Los más antiguos primero.</p>
       </header>
       <SectionTabs section="pedidos" roles={staff.roles} />
-      <nav aria-label="Filtrar pedidos" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <nav aria-label="Filtrar pedidos" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => (
           <Link
             key={t.id}

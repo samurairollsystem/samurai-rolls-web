@@ -13,7 +13,7 @@ export function SectionTabs({ section, roles }: { section: keyof typeof adminSec
   const tabs = adminSections[section].filter((t) => t.roles.some((r) => roles.includes(r as StaffRole)));
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label="Secciones" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
+    <nav aria-label="Secciones" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1 overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {tabs.map((t) => {
         const active = isActivePath(pathname, t.href);
         return (

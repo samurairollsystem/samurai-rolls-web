@@ -8,33 +8,11 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STUB } from "./stub.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const db = new PGlite();
 
-const STUB = `
-create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-create schema auth;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
-create function auth.uid() returns uuid language sql stable as
-  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-create schema storage;
-create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid);
-create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
-alter table storage.objects enable row level security;
-grant usage on schema auth, storage, public to anon, authenticated, service_role;
-grant execute on function auth.uid() to anon, authenticated, service_role;
-grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
--- Modo de proyecto Supabase NUEVO: sin permisos automáticos. Las migraciones
--- deben conceder todo explícitamente (migración 1000). Con SUPABASE_LEGACY_GRANTS=1
--- se simula el modo antiguo (todo concedido por defecto) para probar ambos.
-alter default privileges revoke execute on functions from public;
-${process.env.SUPABASE_LEGACY_GRANTS ? `
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;` : ""}
-`;
 
 let passed = 0;
 let failed = 0;
@@ -261,7 +239,7 @@ const o3 = await orderRow("SR-000003");
 const pay3 = (await db.query("select id from public.payments where order_id = $1", [o3.id])).rows[0].id;
 r = await as("authenticated", U.cashier, "select public.approve_payment($1)", [pay3]);
 check("no se aprueba si el delivery está por definir", r.error?.message?.includes("costo de delivery"), r.error?.message);
-r = await as("authenticated", U.cashier, "select public.set_order_adjustments($1, 0, 50000)", [o3.id]);
+r = await as("authenticated", U.cashier, "select public.set_order_adjustments($1, 0, 50000, 'Costo de delivery confirmado por WhatsApp')", [o3.id]);
 check("caja define el delivery manual", !r.error, r.error?.message);
 r = await db.query("select o.total_cents, p.amount_cents from public.orders o join public.payments p on p.order_id = o.id where o.id = $1", [o3.id]);
 check("el pago pendiente se ajusta al nuevo total", Number(r.rows[0].total_cents) === 300000 && Number(r.rows[0].amount_cents) === 300000);

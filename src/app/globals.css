@@ -92,6 +92,46 @@
     }
   }
 
+  /*
+   * Barra lateral del panel: textos visibles solo con la barra expandida.
+   * Contraída, quedan ocultos a la vista pero NO para lectores de pantalla
+   * (cada icono conserva su nombre) y entre categorías se ve un separador.
+   * Por tamaño de pantalla en CSS, para que el primer pintado ya sea correcto.
+   */
+  .sidebar-divider {
+    display: none;
+  }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    #panel-sidebar[data-tablet-open="false"] .sidebar-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #panel-sidebar[data-tablet-open="false"] .sidebar-divider {
+      display: block;
+    }
+  }
+  @media (min-width: 1024px) {
+    #panel-sidebar[data-collapsed="true"] .sidebar-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #panel-sidebar[data-collapsed="true"] .sidebar-divider {
+      display: block;
+    }
+  }
+
   /* Campo de formulario base */
   .field {
     width: 100%;

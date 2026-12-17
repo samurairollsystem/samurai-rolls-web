@@ -70,9 +70,10 @@ function SettingsFormInner({ settings, assets: initialAssets }: Props) {
         </div>
       </section>
 
+      <div className="contents xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] xl:items-start xl:gap-6">
       <section className="flex flex-col gap-5 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
         <h2 className="display text-3xl">Portada</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <Field label="Título de portada" name="heroTitle" defaultValue={settings.heroTitle} error={e.heroTitle} maxLength={80} hint="Si lo dejas vacío, se usa el nombre del restaurante." />
           <Field label="Texto de portada" name="heroSubtitle" defaultValue={settings.heroSubtitle} error={e.heroSubtitle} maxLength={240} hint="Si lo dejas vacío, se usa la descripción breve." />
         </div>
@@ -94,6 +95,7 @@ function SettingsFormInner({ settings, assets: initialAssets }: Props) {
           </label>
         </div>
       </section>
+      </div>
 
       <FormFooter pending={pending} state={state} label="Guardar cambios" savedText="Cambios guardados. Ya se ven en la tienda." />
     </GuardedForm>

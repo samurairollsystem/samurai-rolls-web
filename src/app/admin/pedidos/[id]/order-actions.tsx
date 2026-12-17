@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { centsToInput } from "@/lib/money";
 import type { OrderStatus } from "@/types/ordering";
 import {
@@ -101,6 +102,18 @@ export function AdjustOrder({ orderId, deliveryFeeCents, discountCents, isDelive
           Descuento
           <input className="field font-normal" name="discount" inputMode="decimal" defaultValue={centsToInput(discountCents)} placeholder="0" />
         </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">
+          Motivo del ajuste
+          <input
+            className="field font-normal"
+            name="reason"
+            required
+            minLength={3}
+            maxLength={300}
+            placeholder="Ej.: delivery confirmado con el cliente por WhatsApp"
+          />
+          <span className="text-xs font-normal text-fg-subtle">Queda registrado con tu nombre y la hora.</span>
+        </label>
       </div>
       <Button type="submit" variant="secondary" className="self-start" disabled={pending}>
         {pending ? "Guardando…" : "Actualizar total"}
@@ -123,17 +136,17 @@ export function AdvanceOrder({ orderId, next, label }: { orderId: string; next: 
   );
 }
 
-export function CancelOrder({ orderId }: { orderId: string }) {
+export function CancelOrder({ orderId, className }: { orderId: string; className?: string }) {
   const [state, action, pending] = useActionState<OpState, FormData>(cancelOrderAction, {});
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <Button variant="ghost" className="self-start text-danger" onClick={() => setOpen(true)}>
+      <Button variant="ghost" className={cn("self-start text-danger", className)} onClick={() => setOpen(true)}>
         Cancelar pedido
       </Button>
     );
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-card bg-danger-soft p-4">
+    <form action={action} className={cn("flex flex-col gap-2 rounded-card bg-danger-soft p-4", className)}>
       <input type="hidden" name="orderId" value={orderId} />
       <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Motivo de la cancelación

@@ -39,8 +39,14 @@ export const createPaymentForOrder = (orderId: string, methodId: string, referen
 export const recordRefund = (paymentId: string, note: string) => call("record_refund", { p_payment_id: paymentId, p_note: note });
 
 // --- Pedidos ------------------------------------------------------------
-export const setOrderAdjustments = (orderId: string, discountCents: number, deliveryFeeCents: number) =>
-  call("set_order_adjustments", { p_order_id: orderId, p_discount_cents: discountCents, p_delivery_fee_cents: deliveryFeeCents });
+/** Ajuste manual de descuento y delivery. El motivo es obligatorio (lo exige la base). */
+export const setOrderAdjustments = (orderId: string, discountCents: number, deliveryFeeCents: number, reason: string) =>
+  call("set_order_adjustments", {
+    p_order_id: orderId,
+    p_discount_cents: discountCents,
+    p_delivery_fee_cents: deliveryFeeCents,
+    p_reason: reason,
+  });
 export const setOrderStatus = (orderId: string, status: Enums<"order_status">, reason?: string) =>
   call("set_order_status", { p_order_id: orderId, p_status: status, p_reason: reason });
 

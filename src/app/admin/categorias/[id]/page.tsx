@@ -21,7 +21,7 @@ export default async function EditCategoryPage({ params, searchParams }: PagePro
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/categorias" label="Categorías" />
-        <h1 className="display text-6xl">{category.name}</h1>
+        <h1 className="display text-6xl xl:text-5xl">{category.name}</h1>
         <Link href={`/admin/productos?categoria=${category.id}`} className="self-start text-sm font-bold text-gold hover:underline">
           Ver sus {category.productCount} productos
         </Link>

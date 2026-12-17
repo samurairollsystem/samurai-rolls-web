@@ -82,8 +82,8 @@ export function BannersEditor({ banners, assets: initialAssets }: { banners: Adm
               <BannerForm banner={b} assets={assets} onAssetsChange={addAsset} onDone={() => setEditing(null)} />
             </li>
           ) : (
-            <li key={b.id} className="flex flex-wrap items-center gap-4 rounded-panel bg-surface p-4 ring-1 ring-line">
-              <span className="relative aspect-[16/9] w-28 shrink-0 overflow-hidden rounded-card bg-bg ring-1 ring-line">
+            <li key={b.id} className="flex flex-wrap items-center gap-4 rounded-panel bg-surface p-4 ring-1 ring-line xl:py-3">
+              <span className="relative aspect-[16/9] w-28 shrink-0 overflow-hidden rounded-card bg-bg ring-1 ring-line xl:w-24">
                 {b.imageUrl && <Image src={b.imageUrl} alt="" fill sizes="112px" className="object-cover" />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">

@@ -13,11 +13,11 @@ export function StoreFooter({ settings }: { settings: SiteSettings }) {
   const location = [settings.addressLine, settings.deliveryArea, settings.city].filter(Boolean).join(", ");
 
   return (
-    <footer className="relative mt-24 bg-bg pb-24 md:pb-0">
+    <footer className="relative mt-16 bg-bg pb-24 sm:mt-24 md:pb-0">
       <div aria-hidden className="h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" />
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.3fr_1fr_1.2fr_1fr]">
-        <div className="flex flex-col items-start gap-5">
-          <BrandLogo settings={settings} className="h-32 w-28" sizes="112px" />
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 sm:py-16 lg:grid-cols-[1.3fr_1fr_1.2fr_1fr] lg:gap-12 lg:px-8">
+        <div className="flex flex-col items-start gap-4 sm:gap-5">
+          <BrandLogo settings={settings} className="h-24 w-24 sm:h-32 sm:w-28" sizes="112px" />
           <p className="max-w-[36ch] text-sm leading-relaxed text-fg-muted">{settings.description}</p>
           <div className="flex gap-2">
             {whatsapp && (
@@ -50,7 +50,7 @@ export function StoreFooter({ settings }: { settings: SiteSettings }) {
           <ul className="flex flex-col gap-1 text-sm text-fg-muted">
             {[{ href: "/", label: "Inicio" }, ...storeNav].map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="inline-flex h-10 items-center transition-colors hover:text-gold">
+                <Link href={item.href} className="inline-flex min-h-11 items-center transition-colors hover:text-gold">
                   {item.label}
                 </Link>
               </li>
@@ -78,7 +78,7 @@ export function StoreFooter({ settings }: { settings: SiteSettings }) {
             )}
             {settings.email && (
               <li>
-                <a href={`mailto:${settings.email}`} className="hover:text-fg">
+                <a href={`mailto:${settings.email}`} className="break-all hover:text-fg">
                   {settings.email}
                 </a>
               </li>
@@ -112,7 +112,7 @@ export function StoreFooter({ settings }: { settings: SiteSettings }) {
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-fg-subtle sm:px-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-fg-subtle sm:px-6 lg:px-8">
           <span>
             © {settings.businessName}
             {settings.tagline ? ` · ${settings.tagline}` : ""}

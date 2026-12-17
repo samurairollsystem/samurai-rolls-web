@@ -1,3 +1,4 @@
+import { isActivePath } from "@/lib/paths";
 import type { StaffRole } from "@/types/auth";
 
 /**
@@ -14,61 +15,74 @@ export const storeNav: NavItem[] = [
   { href: "/#contacto", label: "Contacto" },
 ];
 
+/** Cookie con la preferencia de la barra lateral del panel ("collapsed" | "expanded"). */
+export const SIDEBAR_COOKIE = "admin_sidebar";
+
 export type AdminModuleStatus = "ready" | "planned";
+
+export type AdminGroup = "operaciones" | "catalogo" | "marketing" | "administracion" | "configuracion";
 
 export type AdminModule = {
   slug: string;
   label: string;
   description: string;
-  /** Roles con acceso. Se verifica en servidor y en RLS. */
+  /** Roles que ven el acceso en el menú. La autorización real está en servidor (requireStaff) y en RLS. */
   roles: StaffRole[];
-  group: "operacion" | "catalogo" | "finanzas" | "sistema";
+  group: AdminGroup;
   status: AdminModuleStatus;
   /** Etapa del plan en la que se construye (si aún no está lista) */
   stage?: number;
-  /** Otras rutas que pertenecen a este módulo (sus pestañas) */
+  /** Otras rutas que pertenecen a este acceso (sus pestañas) */
   includes?: string[];
 };
 
-export const adminGroups: Record<AdminModule["group"], string> = {
-  operacion: "Operación",
+/** Categorías de la barra lateral, en orden. «General» (Dashboard) va aparte, arriba. */
+export const adminGroups: Record<AdminGroup, string> = {
+  operaciones: "Operaciones",
   catalogo: "Catálogo",
-  finanzas: "Finanzas",
-  sistema: "Ajustes",
+  marketing: "Marketing",
+  administracion: "Administración",
+  configuracion: "Configuración",
 };
 
 /**
- * Menú simplificado: pocas entradas; cada una agrupa sus funciones en
- * pestañas (ver adminSections). Los módulos «planned» no salen en el menú.
+ * Accesos del panel. Cada uno apunta a una página que existe; los
+ * «planned» no salen en el menú (muestran «próximamente» si se visitan).
+ * Pagos y entrega son una sola página (/admin/ventas): un solo acceso.
  */
 export const adminModules: AdminModule[] = [
-  { slug: "pedidos", label: "Pedidos", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "ready",
+  { slug: "pedidos", label: "Pedidos", group: "operaciones", roles: ["admin", "cashier", "kitchen"], status: "ready",
     includes: ["/admin/pagos"],
     description: "Pedidos entrantes, verificación de pagos, estados e historial." },
-  { slug: "impresion", label: "Impresión", group: "operacion", roles: ["admin", "cashier", "kitchen"], status: "ready",
+  { slug: "impresion", label: "Impresión", group: "operaciones", roles: ["admin", "cashier", "kitchen"], status: "ready",
     description: "Comandas y comprobantes en la impresora térmica." },
   { slug: "productos", label: "Productos", group: "catalogo", roles: ["admin"], status: "ready",
-    includes: ["/admin/categorias", "/admin/combos", "/admin/promociones"],
-    description: "Platos, categorías, combos y promociones." },
-  { slug: "biblioteca", label: "Biblioteca multimedia", group: "catalogo", roles: ["admin"], status: "ready",
+    description: "Platos del menú: precios, fotos y disponibilidad." },
+  { slug: "categorias", label: "Categorías", group: "catalogo", roles: ["admin"], status: "ready",
+    description: "Secciones del menú y su orden." },
+  { slug: "combos", label: "Combos", group: "catalogo", roles: ["admin"], status: "ready",
+    description: "Combos armados con varios platos." },
+  { slug: "promociones", label: "Promociones", group: "marketing", roles: ["admin"], status: "ready",
+    description: "Ofertas y precios especiales." },
+  { slug: "biblioteca", label: "Multimedia", group: "marketing", roles: ["admin"], status: "ready",
     includes: ["/admin/banners"],
     description: "Imágenes de la marca y la tienda, y los banners de inicio." },
-  { slug: "ventas", label: "Pagos y entrega", group: "sistema", roles: ["admin"], status: "ready",
-    description: "Abrir la tienda, monedas, tasa BCV, métodos de pago y zonas de delivery." },
-  { slug: "configuracion", label: "Marca y contacto", group: "sistema", roles: ["admin"], status: "ready",
-    description: "Logotipo, favicon, portada, datos de contacto y horario." },
-  { slug: "usuarios", label: "Usuarios", group: "sistema", roles: ["admin"], status: "ready",
+  { slug: "usuarios", label: "Usuarios", group: "administracion", roles: ["admin"], status: "ready",
     description: "Cuentas del personal y qué puede ver cada una." },
+  { slug: "ventas", label: "Pagos y entrega", group: "administracion", roles: ["admin"], status: "ready",
+    description: "Abrir la tienda, monedas, tasa BCV, métodos de pago y zonas de delivery." },
+  { slug: "configuracion", label: "Marca y contacto", group: "configuracion", roles: ["admin"], status: "ready",
+    description: "Logotipo, favicon, portada, datos de contacto y horario." },
   // Próximas etapas (no aparecen en el menú)
-  { slug: "repartidores", label: "Repartidores", group: "operacion", roles: ["admin"], status: "planned", stage: 3,
+  { slug: "repartidores", label: "Repartidores", group: "operaciones", roles: ["admin"], status: "planned", stage: 3,
     description: "Asignación de pedidos y registro de entregas." },
-  { slug: "clientes", label: "Clientes", group: "catalogo", roles: ["admin"], status: "planned", stage: 3,
+  { slug: "clientes", label: "Clientes", group: "administracion", roles: ["admin"], status: "planned", stage: 3,
     description: "Datos de contacto e historial de pedidos por cliente." },
-  { slug: "liquidaciones", label: "Liquidaciones", group: "finanzas", roles: ["admin"], status: "planned", stage: 3,
+  { slug: "liquidaciones", label: "Liquidaciones", group: "administracion", roles: ["admin"], status: "planned", stage: 3,
     description: "Cierre diario de cada repartidor." },
-  { slug: "gastos", label: "Gastos", group: "finanzas", roles: ["admin"], status: "planned", stage: 3,
+  { slug: "gastos", label: "Gastos", group: "administracion", roles: ["admin"], status: "planned", stage: 3,
     description: "Registro de egresos del local." },
-  { slug: "reportes", label: "Reportes", group: "finanzas", roles: ["admin"], status: "planned", stage: 3,
+  { slug: "reportes", label: "Reportes", group: "administracion", roles: ["admin"], status: "planned", stage: 3,
     description: "Ventas, platos más pedidos y rendimiento por período." },
 ];
 
@@ -79,6 +93,18 @@ export function getAdminModule(slug: string): AdminModule | undefined {
 /** Módulos que ve un rol en el menú (solo los listos). */
 export function visibleAdminModules(roles: StaffRole[]): AdminModule[] {
   return adminModules.filter((m) => m.status === "ready" && m.roles.some((r) => roles.includes(r)));
+}
+
+/** ¿La ruta actual pertenece a este acceso (o a una de sus pestañas)? */
+export function adminModuleActive(pathname: string, m: AdminModule): boolean {
+  return [`/admin/${m.slug}`, ...(m.includes ?? [])].some((href) => isActivePath(pathname, href));
+}
+
+/** Acceso activo y su categoría, para el título de la sección actual. */
+export function activeAdminSection(pathname: string, roles: StaffRole[]): { group: string; label: string } {
+  if (pathname === "/admin") return { group: "General", label: "Dashboard" };
+  const m = visibleAdminModules(roles).find((mod) => adminModuleActive(pathname, mod));
+  return m ? { group: adminGroups[m.group], label: m.label } : { group: "Panel", label: "Panel" };
 }
 
 export type AdminTab = { href: string; label: string; roles: StaffRole[] };

@@ -28,7 +28,7 @@ export function StatTile({ label, children, hint, href, tone }: { label: string;
       {hint && <span className="mt-1 text-xs text-fg-subtle">{hint}</span>}
     </>
   );
-  const cls = cn("flex flex-col rounded-card bg-surface p-4 ring-1", tone === "alert" ? "ring-gold" : "ring-line", href && "hover:ring-gold/70");
+  const cls = cn("flex flex-col rounded-card bg-surface p-4 ring-1 xl:py-3", tone === "alert" ? "ring-gold" : "ring-line", href && "hover:ring-gold/70");
   return href ? (
     <Link href={href} className={cls}>
       {body}
@@ -39,7 +39,7 @@ export function StatTile({ label, children, hint, href, tone }: { label: string;
 }
 
 export function BigCount({ value }: { value: number }) {
-  return <span className="text-3xl font-extrabold tabular-nums">{value}</span>;
+  return <span className="text-3xl font-extrabold tabular-nums xl:text-[1.75rem] xl:leading-9">{value}</span>;
 }
 
 /**

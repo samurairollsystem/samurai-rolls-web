@@ -121,13 +121,21 @@ for (const section of ["Tables", "Views"]) {
 }
 
 o += `${ind(2)}Functions: {\n`;
+// Funciones sobrecargadas (mismo nombre, distintos argumentos): una sola
+// entrada con la unión de sus Args, como hace `supabase gen types`.
+const byName = new Map();
 for (const f of functions) {
   const required = f.argtypes.length - f.ndefaults;
   const args = f.argtypes.map((t, i) => `${key(f.argnames[i] ?? `arg${i}`)}${i >= required ? "?" : ""}: ${tsType(t)}`);
   let ret = f.ret === "void" ? "undefined" : tsType(f.ret);
   if (relations.some((r) => r.name === f.ret)) ret = `Database["public"]["Tables"]["${f.ret}"]["Row"]`;
   if (f.setof) ret = `${ret}[]`;
-  o += `${ind(3)}${key(f.name)}: {\n${ind(4)}Args: ${args.length ? `{ ${args.join("; ")} }` : "never"};\n${ind(4)}Returns: ${ret};\n${ind(3)}};\n`;
+  const entry = byName.get(f.name) ?? { args: [], ret };
+  entry.args.push(args.length ? `{ ${args.join("; ")} }` : "never");
+  byName.set(f.name, entry);
+}
+for (const [name, { args, ret }] of byName) {
+  o += `${ind(3)}${key(name)}: {\n${ind(4)}Args: ${args.join(" | ")};\n${ind(4)}Returns: ${ret};\n${ind(3)}};\n`;
 }
 o += `${ind(2)}};\n${ind(2)}Enums: {\n`;
 for (const e of enums) o += `${ind(3)}${key(e.name)}: ${e.labels.map((l) => JSON.stringify(l)).join(" | ")};\n`;

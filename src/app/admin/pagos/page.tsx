@@ -14,10 +14,10 @@ export default async function PaymentsPage() {
   const sorted = [...orders].sort((a, b) => Number(!!b.payment?.reportedAt) - Number(!!a.payment?.reportedAt));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 xl:max-w-none">
       <AutoRefresh />
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl">Verificación de pagos</h1>
+        <h1 className="display text-6xl xl:text-5xl">Verificación de pagos</h1>
         <p className="max-w-[64ch] text-fg-muted">
           Confirma cada pago en tu banco o Binance antes de aprobarlo. Al aprobar, el pedido pasa a cocina. Arriba, los que el cliente marcó como pagados.
         </p>

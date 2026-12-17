@@ -33,7 +33,7 @@ export function BrandMark({
   return (
     <Link
       href={href}
-      className={cn("group inline-flex min-w-0 items-center gap-3 text-fg", className)}
+      className={cn("group inline-flex min-w-0 items-center gap-2.5 text-fg sm:gap-3", className)}
       aria-label={`${settings.businessName}, inicio`}
     >
       <Image
@@ -42,10 +42,10 @@ export function BrandMark({
         width={44}
         height={44}
         priority
-        className="size-10 shrink-0 object-contain transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)] group-hover:rotate-[-6deg] sm:size-11"
+        className="size-9 shrink-0 object-contain transition-transform duration-[var(--duration-base)] ease-[var(--ease-out)] group-hover:rotate-[-6deg] sm:size-11"
       />
       <span className="flex min-w-0 flex-col leading-none">
-        <span className="display truncate text-[1.6rem] tracking-wide">{settings.businessName}</span>
+        <span className="display truncate text-[1.35rem] tracking-wide sm:text-[1.6rem]">{settings.businessName}</span>
         <span className="mt-1 hidden truncate text-[0.6rem] font-bold uppercase tracking-[0.3em] text-gold sm:block">
           {settings.tagline || "Cocina japonesa"}
         </span>
