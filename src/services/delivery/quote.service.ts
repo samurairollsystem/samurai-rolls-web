@@ -4,8 +4,9 @@ import "server-only";
  * Servicio de cotización de delivery (Fase 4). AISLADO Y DESACTIVADO:
  *  - Ninguna página, acción ni ruta lo llama todavía (el checkout no cambia).
  *  - Si delivery_config.engine_enabled = false responde "disabled" sin leer
- *    zonas, sin llamar a Google y sin escribir nada.
- *  - Fuera de producción, Google queda bloqueado salvo MAPS_ALLOW_NON_PRODUCTION=1.
+ *    zonas y sin escribir nada.
+ *  - No hay proveedor de rutas de pago: las zonas por distancia quedan
+ *    «Costo por confirmar»; las fijas y gratuitas se cotizan por polígono.
  *
  * ⚠ Antes de activarlo hay que aplicar la migración propuesta en
  * docs/DATABASE.md §8.1: con el esquema actual, una cotización "verified"
@@ -32,20 +33,6 @@ export function startOfCaracasDay(now: Date): Date {
 }
 
 // Estable a nivel de módulo: el proveedor se crea una sola vez con ella
-async function dailyRouteUsage(): Promise<{ used: number; cap: number }> {
-  const db = createSupabaseAdminClient();
-  const [{ data: cfg, error: cfgError }, { count, error }] = await Promise.all([
-    db.from("delivery_config").select("daily_route_cap").eq("id", 1).single(),
-    db
-      .from("delivery_provider_calls")
-      .select("id", { count: "exact", head: true })
-      .eq("kind", "route")
-      .gte("created_at", startOfCaracasDay(new Date()).toISOString()),
-  ]);
-  if (cfgError || error || !cfg || count === null) throw new Error("no se pudo leer el consumo diario");
-  return { used: count, cap: cfg.daily_route_cap };
-}
-
 export async function requestDeliveryQuote(input: QuoteRequest): Promise<QuoteResponse> {
   const db = createSupabaseAdminClient();
   const { data: cfg, error: cfgError } = await db.from("delivery_config").select("*").eq("id", 1).single();
@@ -64,7 +51,7 @@ export async function requestDeliveryQuote(input: QuoteRequest): Promise<QuoteRe
     surcharges: (surchargeRows ?? []).map(surchargeFromRow),
     settings: { tariff: tariffConfigFromRow(cfg), origin },
     at: caracasLocalTime(now),
-    provider: getRouteProvider(cfg.provider, dailyRouteUsage),
+    provider: getRouteProvider(cfg.provider),
   });
 
   // Coordenadas inválidas: no se guarda nada (la tabla exige coordenadas válidas)

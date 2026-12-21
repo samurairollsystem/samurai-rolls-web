@@ -7,16 +7,16 @@ import { requireStaff } from "@/lib/auth";
 import { getDeliveryAdminData } from "@/services/admin/delivery.admin";
 import { DeliveryHeader, PAGE } from "../delivery-header";
 
-export const metadata: Metadata = { title: "Despacho y proveedor" };
+export const metadata: Metadata = { title: "Despacho" };
 
 export default async function DeliveryDispatchPage() {
   const staff = await requireStaff(["admin"]);
   const data = await getDeliveryAdminData();
   const header = (
-    <DeliveryHeader title="Despacho y proveedor" description="El único punto desde el que salen los envíos y el servicio que mide la distancia por carretera." roles={staff.roles} engineEnabled={data?.config.engineEnabled ?? null} />
+    <DeliveryHeader title="Despacho" description="El único punto desde el que salen los envíos y los servicios (todos libres) que usa el delivery." roles={staff.roles} engineEnabled={data?.config.engineEnabled ?? null} />
   );
   if (!data) return <div className={PAGE}>{header}<NotReady /></div>;
-  const { config, keyStatus, zones } = data;
+  const { config, zones } = data;
 
 
   return (
@@ -36,30 +36,22 @@ export default async function DeliveryDispatchPage() {
           <ZoneMap zones={zones.map((z) => ({ id: z.id, name: z.name, mode: z.pricingMode, area: z.area, active: z.isActive }))} origin={{ lat: config.originLat, lng: config.originLng }} label="Punto de despacho y zonas" />
         </Panel>
         <div className="flex min-w-0 flex-col gap-6 xl:gap-5">
-          <Panel title="Estado del proveedor" description="Solo informativo. Este panel nunca consulta a Google.">
+          <Panel title="Servicios externos" description="Todo libre y sin costo: no se usa Google ni otros servicios de pago.">
             <Facts
               items={[
-                { label: "Proveedor", value: config.provider === "google" ? "Google Routes API" : "Mapbox (no implementado)" },
-                { label: "Origen enviado", value: <span className="tabular-nums">{coord(config.originLat)}, {coord(config.originLng)}</span> },
-                {
-                  label: "Clave del servidor (MAPS_SERVER_KEY)",
-                  value: keyStatus.configured ? <Badge tone="success">Configurada</Badge> : <Badge tone="warning">No configurada</Badge>,
-                },
-                { label: "Mapa del panel", value: "OpenStreetMap vía OpenFreeMap (libre, sin clave ni costo)" },
-                {
-                  label: "Consultas reales en este entorno",
-                  value: keyStatus.callsAllowed ? <Badge tone="gold">Permitidas</Badge> : <Badge>Bloqueadas</Badge>,
-                },
+                { label: "Mapa del panel", value: "OpenStreetMap vía OpenFreeMap (sin clave ni costo)" },
+                { label: "Ubicación del cliente", value: "GPS del navegador; enlace a OpenStreetMap" },
+                { label: "Zona del cliente", value: "Por polígono, calculada en el servidor" },
+                { label: "Distancia por carretera", value: "Sin proveedor: las zonas por distancia quedan «por confirmar»" },
+                { label: "Origen", value: <span className="tabular-nums">{coord(config.originLat)}, {coord(config.originLng)}</span> },
                 { label: "Motor", value: config.engineEnabled ? <Badge tone="success">Activo</Badge> : <Badge tone="danger">Desactivado</Badge> },
-                { label: "Caché de rutas", value: "No se usa (condiciones de Google)" },
               ]}
             />
-            {keyStatus.reason && <p className="text-xs text-fg-subtle">Bloqueo: {keyStatus.reason}.</p>}
             <p className="text-xs text-fg-subtle">
-              El valor de MAPS_SERVER_KEY nunca se muestra ni sale del servidor. El mapa del panel no usa claves. Mapbox figura solo como alternativa futura: no está implementado.
+              Para cobrar más por la distancia sin costo, dibuja zonas fijas como anillos alrededor del despacho, con mayor prioridad la más cercana.
             </p>
           </Panel>
-          <Panel title="Configuración del proveedor" description="Validez de las cotizaciones, contingencia y límite de consumo.">
+          <Panel title="Cotizaciones" description="Validez de las cotizaciones, qué hacer si no se puede calcular y límite diario.">
             <ProviderSettingsForm config={config} />
           </Panel>
         </div>

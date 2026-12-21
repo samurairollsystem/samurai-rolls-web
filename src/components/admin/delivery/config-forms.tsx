@@ -123,9 +123,6 @@ export function OriginForm({ config }: { config: AdminDeliveryConfig }) {
         <TextField label="Latitud" name="originLat" inputMode="decimal" defaultValue={coord(config.originLat)} error={e.originLat} hint="Decimal, con punto. Ej. 10.492200" />
         <TextField label="Longitud" name="originLng" inputMode="decimal" defaultValue={coord(config.originLng)} error={e.originLng} hint="Decimal, con punto. Ej. -66.852100" />
       </div>
-      <p className="text-xs text-fg-subtle">
-        Place ID: {config.originPlaceId ?? "sin Place ID"}. No se edita aquí: solo puede venir de una búsqueda verificada en Google, que este panel no hace.
-      </p>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={form.pending}>{form.pending ? "Guardando…" : "Guardar punto de despacho"}</Button>
         <SaveResult state={form.state} pending={form.pending} errors={e} />
@@ -147,15 +144,7 @@ export function ProviderSettingsForm({ config }: { config: AdminDeliveryConfig }
     <form onSubmit={form.onSubmit} className="flex flex-col gap-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
-          label="Proveedor de distancia"
-          name="provider"
-          defaultValue="google"
-          error={e.provider}
-          options={[{ value: "google", label: "Google Routes API" }]}
-          hint="Solo para zonas por distancia. Google es de pago y opcional; sin clave, esas zonas quedan «por confirmar». Prevista: OSRM libre en servidor propio."
-        />
-        <SelectField
-          label="Si el proveedor no responde"
+          label="Si no se puede calcular la distancia"
           name="fallbackPolicy"
           defaultValue={config.fallbackPolicy}
           error={e.fallbackPolicy}

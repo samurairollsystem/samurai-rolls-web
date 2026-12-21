@@ -411,22 +411,24 @@ export function parseTariffSettingsForm(f: Fields): RuleResult<TariffSettingsRow
 }
 
 export type ProviderSettingsRow = {
-  provider: "google";
   quote_ttl_minutes: number;
   fallback_policy: "manual" | "block";
   daily_route_cap: number;
 };
 
+/**
+ * Validez de cotizaciones, contingencia y tope diario. El proveedor de rutas
+ * no se elige aquí: no hay ninguno de pago conectado (la columna «provider»
+ * de la base no se toca).
+ */
 export function parseProviderSettingsForm(f: Fields): RuleResult<ProviderSettingsRow> {
   const errors: RuleErrors = {};
-  const provider = text(f, "provider");
-  if (provider !== "google") errors.provider = provider === "mapbox" ? "Mapbox todavía no está implementado." : "Proveedor no válido.";
   const ttl = integer(f, "quoteTtlMinutes", errors, 1, 120, "Validez");
   const cap = integer(f, "dailyRouteCap", errors, 0, 100000, "Límite diario");
   const policy = text(f, "fallbackPolicy");
   if (policy !== "manual" && policy !== "block") errors.fallbackPolicy = "Elige una política.";
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { provider: "google", quote_ttl_minutes: ttl, fallback_policy: policy as "manual" | "block", daily_route_cap: cap } };
+  return { ok: true, value: { quote_ttl_minutes: ttl, fallback_policy: policy as "manual" | "block", daily_route_cap: cap } };
 }
 
 // ---------------------------------------------------------------------------
@@ -443,7 +445,7 @@ export function previewDistancePrices(zone: DeliveryZone, config: TariffConfig, 
 
 export type SimulationInput = {
   point: LatLng;
-  /** Solo para simular zonas por distancia: la escribe la persona, no viene de Google */
+  /** Solo para simular zonas por distancia: la escribe la persona (no hay proveedor de rutas) */
   manualDistanceMeters: number | null;
   zones: readonly DeliveryZone[];
   surcharges: readonly DeliverySurcharge[];

@@ -83,7 +83,8 @@ test("motor desactivado y sin llamadas reales: el panel no toca engine_enabled n
   // Las filas que escribe el panel no tienen engine_enabled
   const provider = parseProviderSettingsForm({ provider: "google", quoteTtlMinutes: "15", dailyRouteCap: "500", fallbackPolicy: "manual", engine_enabled: "true", engineEnabled: "on" });
   assert.ok(provider.ok);
-  assert.deepEqual(Object.keys(provider.value).sort(), ["daily_route_cap", "fallback_policy", "provider", "quote_ttl_minutes"]);
+  // Ni el motor ni el proveedor de rutas se escriben desde este formulario
+  assert.deepEqual(Object.keys(provider.value).sort(), ["daily_route_cap", "fallback_policy", "quote_ttl_minutes"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -256,9 +257,8 @@ test("configuración: redondeo, distancia global y proveedor", () => {
   assert.ok(parseTariffSettingsForm({ roundingStep: "0", maxDistanceKm: "" }).errors.roundingStep);
   assert.ok(parseTariffSettingsForm({ roundingStep: "", maxDistanceKm: "" }).errors.roundingStep);
   assert.ok(parseTariffSettingsForm({ roundingStep: "11", maxDistanceKm: "" }).errors.roundingStep);
-  const p = (over) => parseProviderSettingsForm({ provider: "google", quoteTtlMinutes: "15", dailyRouteCap: "500", fallbackPolicy: "manual", ...over });
+  const p = (over) => parseProviderSettingsForm({ quoteTtlMinutes: "15", dailyRouteCap: "500", fallbackPolicy: "manual", ...over });
   assert.ok(p({}).ok);
-  assert.ok(p({ provider: "mapbox" }).errors.provider.includes("no está implementado"));
   assert.ok(p({ quoteTtlMinutes: "0" }).errors.quoteTtlMinutes);
   assert.ok(p({ dailyRouteCap: "-1" }).errors.dailyRouteCap);
   assert.ok(p({ fallbackPolicy: "otra" }).errors.fallbackPolicy);

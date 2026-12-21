@@ -87,3 +87,17 @@ test("ninguna dependencia ni clave de Google Maps en el panel", () => {
   }
   assert.match(src("src/components/admin/delivery/maps-panel.tsx"), /ssr: false/, "el mapa solo se carga en el navegador");
 });
+
+test("sin Google Maps en todo el proyecto: ni adaptadores, ni claves, ni enlaces", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
+  for (const f of walk("src").filter((x) => /\.(ts|tsx)$/.test(x))) {
+    const s = readFileSync(f, "utf8");
+    assert.ok(!/googleapis\.com|maps\.google\.|google\.com\/maps|MAPS_SERVER_KEY|MAPS_BROWSER_KEY|@googlemaps/.test(s), `${f} depende de Google Maps`);
+  }
+  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+  const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+  assert.deepEqual(deps.filter((d) => /google/i.test(d)), []);
+});
+

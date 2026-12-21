@@ -178,7 +178,7 @@ export function ZoneEditor({
                 </p>
                 {mode === "distance" && (
                   <p className="rounded-card bg-warning-soft p-3 text-sm text-warning">
-                    Esta modalidad necesita un proveedor de rutas (hoy Google Routes, de pago y opcional). Sin él, el envío queda «costo por confirmar». La alternativa sin costo son las zonas fijas anidadas.
+                    Esta modalidad necesita un proveedor de rutas y hoy no hay ninguno conectado: el envío queda «costo por confirmar» y caja fija el monto. Para cobrar por lejanía sin costo, usa zonas fijas anidadas.
                   </p>
                 )}
                 <div className="grid gap-4 sm:grid-cols-2">

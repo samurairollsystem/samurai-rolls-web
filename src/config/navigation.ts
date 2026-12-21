@@ -136,7 +136,7 @@ export const adminSections = {
     { href: "/admin/entregas/cobertura", label: "Cobertura", roles: ["admin"] },
     { href: "/admin/entregas/tarifas", label: "Tarifas", roles: ["admin"] },
     { href: "/admin/entregas/recargos", label: "Recargos", roles: ["admin"] },
-    { href: "/admin/entregas/despacho", label: "Despacho y proveedor", roles: ["admin"] },
+    { href: "/admin/entregas/despacho", label: "Despacho", roles: ["admin"] },
     { href: "/admin/entregas/calculadora", label: "Calculadora", roles: ["admin"] },
   ],
 } satisfies Record<string, AdminTab[]>;

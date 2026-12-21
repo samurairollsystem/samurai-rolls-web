@@ -104,8 +104,8 @@ export function DeliverySimulator({ zones, surcharges, config, initialTime }: { 
           <>
             <p className="rounded-card bg-warning-soft p-3 text-xs text-warning">
               {result.distanceSource === "manual"
-                ? "Simulación con distancia manual: no es una cotización real de Google ni se guarda."
-                : "Simulación con el motor de tarifas: no consulta a Google, no crea cotizaciones ni consume cuota."}
+                ? "Simulación con distancia manual: no es una cotización real ni se guarda."
+                : "Simulación con el motor de tarifas: no consulta servicios externos ni crea cotizaciones."}
             </p>
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <span className="text-4xl font-extrabold tabular-nums">{result.feeUsdCents === null ? "—" : usd(result.feeUsdCents)}</span>

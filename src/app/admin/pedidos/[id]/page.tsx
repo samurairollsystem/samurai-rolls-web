@@ -199,7 +199,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
                 <dd className="mt-1">
                   {mapsLink(order.deliveryLat, order.deliveryLng) ? (
                     <a href={mapsLink(order.deliveryLat, order.deliveryLng)!} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline">
-                      Ver ubicación en Google Maps
+                      Ver ubicación en el mapa (OpenStreetMap)
                     </a>
                   ) : (
                     <span className="text-fg-subtle">Sin ubicación GPS: pídela por WhatsApp si hace falta.</span>

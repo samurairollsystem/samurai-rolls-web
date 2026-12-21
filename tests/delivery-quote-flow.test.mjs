@@ -1,13 +1,11 @@
 // Flujo de cotización con proveedor SIMULADO: qué zonas llaman a la ruta,
-// qué se guarda (sin contenido de Google) y el "costo por confirmar".
+// qué se guarda (sin la distancia del proveedor) y el "costo por confirmar".
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runQuoteFlow, PENDING_LABEL } from "@/services/delivery/quote-flow";
 import { buildQuoteRecord, providerCallRecords, publicQuote, storableBreakdown } from "@/services/delivery/quote-record";
-import { createGoogleRoutesProvider } from "@/integrations/routes/google";
 import { skippedRoute } from "@/integrations/routes/types";
 
-const FAKE_KEY = "TEST-ONLY-not-a-real-key-7f3a9c";
 const ORIGIN = { lat: 10.4922, lng: -66.8521 };
 const CHACAO_POINT = { lat: 10.4925, lng: -66.851 };
 const LAS_MERCEDES = { lat: 10.48, lng: -66.858 };
@@ -29,7 +27,7 @@ const AT = { day: 2, minutes: 12 * 60 };
 /** Proveedor simulado que cuenta llamadas. */
 function mockProvider(result) {
   const p = {
-    name: "google",
+    name: "prueba",
     calls: 0,
     async getDrivingDistance(req) {
       p.calls++;
@@ -39,7 +37,7 @@ function mockProvider(result) {
   };
   return p;
 }
-const okRoute = (m) => ({ provider: "google", status: "ok", code: "ok", distanceMeters: m, durationMs: 120, requestedAt: "2026-12-20T16:00:00.000Z", attempts: [{ code: "ok", httpStatus: 200, latencyMs: 120 }] });
+const okRoute = (m) => ({ provider: "prueba", status: "ok", code: "ok", distanceMeters: m, durationMs: 120, requestedAt: "2026-12-20T16:00:00.000Z", attempts: [{ code: "ok", httpStatus: 200, latencyMs: 120 }] });
 const flow = (destination, zones, provider, settings = SETTINGS) => runQuoteFlow({ destination, zones, surcharges: [], settings, at: AT, provider });
 
 test("zona gratuita: USD 0 sin llamar al proveedor", async () => {
@@ -76,26 +74,14 @@ test("zona por distancia: llama con el origen de la configuración y cotiza con 
   assert.equal(r.route.code, "ok");
 });
 
-test("zona por distancia con el adaptador de Google y fetch simulado", async () => {
-  let calls = 0;
-  const fetch = async () => {
-    calls++;
-    return new Response(JSON.stringify({ routes: [{ distanceMeters: 4200 }] }), { status: 200 });
-  };
-  const google = createGoogleRoutesProvider({ apiKey: FAKE_KEY, fetch });
-  const r = await flow(LAS_MERCEDES, [PAID, FREE], google);
-  assert.equal(calls, 1);
-  assert.equal(r.calculation.feeUsdCents, 318);
-});
-
 test("fallback: si el proveedor falla, costo por confirmar (sin distancia ni tarifa estimada)", async () => {
   for (const failure of [
-    { provider: "google", status: "failed", code: "timeout", distanceMeters: null, durationMs: 4000, requestedAt: "x", attempts: [{ code: "timeout", httpStatus: null, latencyMs: 4000 }] },
-    { provider: "google", status: "failed", code: "quota_exceeded", distanceMeters: null, durationMs: 80, requestedAt: "x", attempts: [{ code: "quota_exceeded", httpStatus: 429, latencyMs: 80 }] },
-    { provider: "google", status: "failed", code: "no_route", distanceMeters: null, durationMs: 80, requestedAt: "x", attempts: [{ code: "no_route", httpStatus: 200, latencyMs: 80 }] },
-    skippedRoute("google", "not_configured"),
-    skippedRoute("google", "blocked"),
-    skippedRoute("google", "daily_cap_reached"),
+    { provider: "prueba", status: "failed", code: "timeout", distanceMeters: null, durationMs: 4000, requestedAt: "x", attempts: [{ code: "timeout", httpStatus: null, latencyMs: 4000 }] },
+    { provider: "prueba", status: "failed", code: "quota_exceeded", distanceMeters: null, durationMs: 80, requestedAt: "x", attempts: [{ code: "quota_exceeded", httpStatus: 429, latencyMs: 80 }] },
+    { provider: "prueba", status: "failed", code: "no_route", distanceMeters: null, durationMs: 80, requestedAt: "x", attempts: [{ code: "no_route", httpStatus: 200, latencyMs: 80 }] },
+    skippedRoute("prueba", "not_configured"),
+    skippedRoute("prueba", "blocked"),
+    skippedRoute("prueba", "daily_cap_reached"),
     skippedRoute("mapbox", "not_implemented"),
   ]) {
     const r = await flow(LAS_MERCEDES, [PAID, FREE], mockProvider(failure));
@@ -131,13 +117,13 @@ test("si en línea recta ya supera el máximo, fuera de cobertura sin gastar una
   assert.equal(near.outcome, "out_of_coverage", "la distancia REAL por carretera supera 3 km");
 });
 
-test("lo guardado no lleva contenido de Google; los importes sí", async () => {
+test("lo guardado no lleva la distancia del proveedor; los importes sí", async () => {
   const r = await flow(LAS_MERCEDES, [PAID, FREE], mockProvider(okRoute(4200)));
   const now = new Date("2026-12-20T16:00:00Z");
   const rec = buildQuoteRecord({ flow: r, addressText: "  Calle Madrid, Las Mercedes  ", visitorHash: "a".repeat(32), tariffVersion: 4, ttlMinutes: 15, now });
   assert.equal(rec.distance_m, null);
   assert.equal(rec.status, "verified");
-  assert.equal(rec.provider, "google");
+  assert.equal(rec.provider, "prueba");
   assert.equal(rec.fee_usd_cents, 318);
   assert.equal(rec.address_text, "Calle Madrid, Las Mercedes");
   assert.equal(rec.expires_at, "2026-12-20T16:15:00.000Z");
@@ -154,19 +140,19 @@ test("lo guardado no lleva contenido de Google; los importes sí", async () => {
 });
 
 test("registro de llamadas: solo datos técnicos", async () => {
-  const route = { provider: "google", status: "ok", code: "ok", distanceMeters: 4200, durationMs: 900, requestedAt: "x", attempts: [{ code: "server_error", httpStatus: 503, latencyMs: 300 }, { code: "ok", httpStatus: 200, latencyMs: 400 }] };
+  const route = { provider: "prueba", status: "ok", code: "ok", distanceMeters: 4200, durationMs: 900, requestedAt: "x", attempts: [{ code: "server_error", httpStatus: 503, latencyMs: 300 }, { code: "ok", httpStatus: 200, latencyMs: 400 }] };
   const rows = providerCallRecords(route, "q1");
   assert.deepEqual(rows, [
-    { provider: "google", kind: "route", status: "server_error", latency_ms: 300, quote_id: "q1" },
-    { provider: "google", kind: "route", status: "ok", latency_ms: 400, quote_id: "q1" },
+    { provider: "prueba", kind: "route", status: "server_error", latency_ms: 300, quote_id: "q1" },
+    { provider: "prueba", kind: "route", status: "ok", latency_ms: 400, quote_id: "q1" },
   ]);
   for (const row of rows) assert.match(row.status, /^[a-z_]{2,40}$/);
-  assert.deepEqual(providerCallRecords(skippedRoute("google", "not_configured"), null), [], "lo que no se envió no cuenta como llamada");
+  assert.deepEqual(providerCallRecords(skippedRoute("prueba", "not_configured"), null), [], "lo que no se envió no cuenta como llamada");
   assert.deepEqual(providerCallRecords(null, null), []);
 });
 
 test("pendiente guardable con el esquema actual; zona gratuita también", async () => {
-  const pending = await flow(LAS_MERCEDES, [PAID], mockProvider(skippedRoute("google", "timeout")));
+  const pending = await flow(LAS_MERCEDES, [PAID], mockProvider(skippedRoute("prueba", "timeout")));
   const rec = buildQuoteRecord({ flow: pending, addressText: "", visitorHash: null, tariffVersion: 1, ttlMinutes: 15, now: new Date() });
   assert.equal(rec.status, "unverified");
   assert.equal(rec.fee_usd_cents, null);

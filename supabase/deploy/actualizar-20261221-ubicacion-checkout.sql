@@ -17,7 +17,7 @@ begin;
 -- El checkout puede enviar la ubicación del cliente (latitud y longitud del
 -- navegador). Con el motor de delivery APAGADO, create_order() ahora:
 --   · valida esas coordenadas y las guarda en orders.delivery_lat/lng y en la
---     dirección del cliente (para el enlace de Google Maps del repartidor);
+--     dirección del cliente (para el enlace del mapa del repartidor);
 --   · registra en delivery_fee_breakdown si hubo GPS y de dónde salió la zona
 --     («polygon»: la detectó el servidor; «list»: la eligió el cliente).
 -- El precio sigue saliendo SOLO de la tarifa fija de la zona: las coordenadas

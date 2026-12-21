@@ -273,7 +273,7 @@ function OrderPanel({ order, view, businessName }: { order: NonNullable<Awaited<
         )}
         {order.fulfillment === "delivery" && mapsLink(order.deliveryLat, order.deliveryLng) && (
           <ExternalButtonLink href={mapsLink(order.deliveryLat, order.deliveryLng)!} variant="secondary" className="min-h-12 w-full justify-center text-base">
-            <MapPin className="size-5" aria-hidden /> Ubicación en Google Maps
+            <MapPin className="size-5" aria-hidden /> Ver ubicación en el mapa
           </ExternalButtonLink>
         )}
       </div>

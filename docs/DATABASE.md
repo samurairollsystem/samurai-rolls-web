@@ -152,26 +152,25 @@ El servicio corre en la PC del local, junto a la impresora térmica de 80 mm, co
 - **RLS:** cotizaciones y registro de llamadas solo los escribe el servidor; caja y admin leen cotizaciones; solo admin edita configuración, zonas y recargos.
 - Pruebas: `supabase/tests/delivery-engine.mjs` (parte de `npm run test:db`).
 
-### 8.1 Distancias de Google: qué se guarda (Fase 4)
+### 8.1 Distancia por carretera: sin proveedor (Google eliminado)
 
-Condiciones revisadas el 20-12-2026 (Google Maps Platform Service Specific Terms, §19 Routes API, y la página «Policies» de Routes API). De Routes API solo se pueden **cachear latitud y longitud hasta 30 días** (y los `place_id` sin límite). La **distancia** (`routes.distanceMeters`) es contenido de Google sin permiso de caché ni de almacenamiento. Por eso:
+El proyecto es software libre sin costos: **no usa Google Maps ni Google Routes**. El adaptador de Google y su clave (`MAPS_SERVER_KEY`) se eliminaron del código. `src/integrations/routes/index.ts` devuelve un proveedor vacío: toda zona `distance` queda «Costo por confirmar» y caja fija el monto con motivo. Las zonas `fixed` y `free` (por ejemplo, anillos dibujados) se resuelven por polígono, sin servicios externos. Quedan listas las piezas genéricas para un proveedor libre futuro (OSRM propio): el contrato `RouteProvider` y `guardRouteProvider` (deduplicación, paralelo y tope diario).
+
+La base no cambia: el tipo `delivery_provider` conserva sus valores heredados (`google`, `mapbox`) y `delivery_config.provider` no se usa. La regla de no guardar la distancia del proveedor se mantiene:
 
 | Dato | Qué hace el código |
 | --- | --- |
-| Coordenadas del cliente | Son del cliente (no salen de Google): se guardan en la cotización y en el pedido, como en la Fase 2. |
-| Caché de rutas | **No existe.** `route_cache_hours` no se usa. Cada cotización por distancia es una consulta. |
-| Cotización (`delivery_quotes`) | `distance_m` siempre `null`. El desglose no lleva `distance_m` ni `distance_km`; sí los importes (base, por distancia, recargos, mínimo, máximo, final) y el código técnico del proveedor. |
-| Registro (`delivery_provider_calls`) | Proveedor, tipo, código normalizado en `status`, latencia, cotización y fecha. Sin clave, dirección ni respuesta. |
-| Pedido (`orders.delivery_fee_breakdown`) | Copia del desglose de la cotización: tampoco lleva la distancia. |
+| Coordenadas del cliente | Son del cliente: se guardan en la cotización y en el pedido. |
+| Caché de rutas | **No existe.** `route_cache_hours` no se usa. |
+| Cotización (`delivery_quotes`) | `distance_m` siempre `null`. El desglose no lleva `distance_m` ni `distance_km`; sí los importes. |
+| Pedido (`orders.delivery_fee_breakdown`) | Copia del desglose: tampoco lleva la distancia. |
 | Navegador | Recibe el precio o «Costo por confirmar». Nunca la distancia. |
-
-Los importes son el precio de Samurai Rolls, no contenido de Google; aun así, el importe por distancia permite deducir los km aproximados. Si quieres máxima prudencia, confírmalo con Google o con un asesor legal.
 
 **Conflicto con el esquema actual.** El check `delivery_quotes_verified_has_route` exige `distance_m` para el estado `verified`, así que hoy una cotización verificada (por distancia o de zona fija) no se puede guardar: el servicio la degrada a «costo por confirmar». **Migración mínima propuesta (NO aplicada, pendiente de aprobación):**
 
 ```sql
 alter table public.delivery_quotes drop constraint delivery_quotes_verified_has_route;
--- La distancia de Google no se almacena
+-- La distancia del proveedor no se almacena
 alter table public.delivery_quotes add constraint delivery_quotes_no_route_distance check (distance_m is null);
 -- verified: o vino del proveedor (zona por distancia) o es tarifa fija de zona
 alter table public.delivery_quotes add constraint delivery_quotes_verified_source
@@ -182,15 +181,15 @@ update public.delivery_config set route_cache_hours = 0;
 
 Probada en PGlite sobre todas las migraciones: rechaza `verified` sin origen y cualquier `distance_m`; acepta `verified` por distancia y de zona fija, `unverified` y `free`. No toca pedidos ni cotizaciones existentes (el motor nunca se activó, así que no hay ninguna).
 
-**Servicio:** `src/services/delivery/quote.service.ts` (`requestDeliveryQuote`). Aislado: nada lo llama todavía, y con `engine_enabled = false` responde `disabled` sin leer zonas ni llamar a Google.
+**Servicio:** `src/services/delivery/quote.service.ts` (`requestDeliveryQuote`). Aislado: nada lo llama todavía, y con `engine_enabled = false` responde `disabled` sin leer zonas.
 
 ### 8.2 Panel de Entregas (Fase 5)
 
-`/admin/entregas` (solo `admin`): resumen, zonas, cobertura, tarifas, recargos, despacho y proveedor, y calculadora. Escribe con la sesión del administrador sobre las tablas de la Fase 2 (`delivery_zones`, `delivery_surcharges`, `delivery_config`): RLS vuelve a comprobar el rol y `audit_row()` deja en `audit_log` quién, cuándo, la fila anterior y la nueva. No usa la clave secreta, no toca `engine_enabled` ni consulta a Google. Reglas compartidas por formulario y servidor: `src/services/delivery/admin-rules.ts`. Pruebas: `tests/delivery-admin.test.mjs` y `supabase/tests/delivery-admin.mjs`.
+`/admin/entregas` (solo `admin`): resumen, zonas, cobertura, tarifas, recargos, despacho y calculadora. Escribe con la sesión del administrador sobre las tablas de la Fase 2 (`delivery_zones`, `delivery_surcharges`, `delivery_config`): RLS vuelve a comprobar el rol y `audit_row()` deja en `audit_log` quién, cuándo, la fila anterior y la nueva. No usa la clave secreta, no toca `engine_enabled` ni consulta servicios externos. Reglas compartidas por formulario y servidor: `src/services/delivery/admin-rules.ts`. Pruebas: `tests/delivery-admin.test.mjs` y `supabase/tests/delivery-admin.mjs`.
 
 **Editor de cobertura.** Software libre y sin costo: MapLibre GL JS + mapas de OpenStreetMap vía OpenFreeMap (sin clave, sin límites, uso comercial permitido; el crédito de OpenStreetMap es obligatorio y lo muestra el mapa) + Terra Draw con su adaptador para MapLibre. Permite dibujar con clics, cerrar el polígono, seleccionar, mover y agregar o eliminar vértices, cancelar cambios, eliminar la geometría con confirmación, ver las demás zonas por modalidad y estado, resaltar superposiciones con igual prioridad y centrar en la zona o en el despacho. El mapa solo entrega GeoJSON al formulario; al guardar, el servidor lo valida con el motor geográfico y pide confirmación antes de modificar una zona existente. Los polígonos con huecos se muestran pero se editan en GeoJSON. Sin conexión a OpenFreeMap o sin WebGL, queda el editor GeoJSON.
 
-**Cobrar por lejanía sin costo.** Las zonas por distancia necesitan un proveedor de rutas (Google Routes es de pago). La alternativa gratuita es dibujar zonas fijas anidadas (por ejemplo «hasta 3 km», «de 3 a 6 km») siguiendo las calles, con mayor prioridad en la interior: el motor elige la de mayor prioridad que contiene el destino y no consulta ningún servicio externo. Una opción libre futura para distancia exacta es OSRM en un servidor propio (requiere añadir `osrm` al tipo `delivery_provider` con una migración y un adaptador nuevo).
+**Cobrar por lejanía sin costo.** Las zonas por distancia necesitan un proveedor de rutas y no hay ninguno conectado. La alternativa gratuita es dibujar zonas fijas anidadas (por ejemplo «hasta 3 km», «de 3 a 6 km») siguiendo las calles, con mayor prioridad en la interior: el motor elige la de mayor prioridad que contiene el destino y no consulta ningún servicio externo. Una opción libre futura para distancia exacta es OSRM en un servidor propio (requiere añadir `osrm` al tipo `delivery_provider` con una migración y un adaptador nuevo).
 
 **Cambios de base de datos sugeridos (no aplicados):**
 - `audit_log` no tiene columna de **motivo**. Hoy el panel registra quién, cuándo y los valores, pero no el porqué. Opción mínima: columna `reason text` y que el panel la envíe con una variable de sesión que lea `audit_row()`.
@@ -199,4 +198,4 @@ Probada en PGlite sobre todas las migraciones: rechaza `verified` sin origen y c
 - `delivery_config` permite al admin cambiar `engine_enabled` por la API. El panel no lo expone; si se quiere que solo se active con un procedimiento explícito, separar ese permiso.
 
 ### 8.3 Ubicación GPS en el checkout (migración 20261221000100)
-El checkout ofrece «Detectar mi ubicación (GPS)». El servidor de la tienda busca el polígono activo que contiene el punto (`services/delivery/locate.service.ts`, misma regla de prioridades del motor, sin proveedores de pago) y, si lo encuentra, usa esa zona aunque el navegador mande otra; si no, vale la zona elegida en la lista. `create_order()` (motor apagado) valida las coordenadas, las guarda en `orders.delivery_lat/lng` y en la dirección del cliente, y anota en `delivery_fee_breakdown` `location` (`gps`/`none`) y `zone_from` (`polygon`/`list`). Las coordenadas **no cambian el precio**: sigue siendo la tarifa fija de la zona. El panel muestra el enlace de Google Maps. Sin la migración aplicada, la función anterior ignora las coordenadas y todo sigue funcionando. Archivo para Supabase: `supabase/deploy/actualizar-20261221-ubicacion-checkout.sql` (se puede ejecutar más de una vez). Pruebas: `supabase/tests/checkout-location.mjs`.
+El checkout ofrece «Detectar mi ubicación (GPS)». El servidor de la tienda busca el polígono activo que contiene el punto (`services/delivery/locate.service.ts`, misma regla de prioridades del motor, sin proveedores de pago) y, si lo encuentra, usa esa zona aunque el navegador mande otra; si no, vale la zona elegida en la lista. `create_order()` (motor apagado) valida las coordenadas, las guarda en `orders.delivery_lat/lng` y en la dirección del cliente, y anota en `delivery_fee_breakdown` `location` (`gps`/`none`) y `zone_from` (`polygon`/`list`). Las coordenadas **no cambian el precio**: sigue siendo la tarifa fija de la zona. El panel muestra el enlace a OpenStreetMap. Sin la migración aplicada, la función anterior ignora las coordenadas y todo sigue funcionando. Archivo para Supabase: `supabase/deploy/actualizar-20261221-ubicacion-checkout.sql` (se puede ejecutar más de una vez). Pruebas: `supabase/tests/checkout-location.mjs`.

@@ -14,7 +14,7 @@ export default async function DeliveryCalculatorPage() {
   const header = (
     <DeliveryHeader
       title="Calculadora"
-      description="Prueba las zonas y tarifas guardadas con un destino. Es una simulación: no consulta a Google, no crea cotizaciones ni consume cuota."
+      description="Prueba las zonas y tarifas guardadas con un destino. Es una simulación: no consulta servicios externos ni crea cotizaciones."
       roles={staff.roles}
       engineEnabled={data?.config.engineEnabled ?? null}
     />

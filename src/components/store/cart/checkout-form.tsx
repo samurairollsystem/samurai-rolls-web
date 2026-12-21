@@ -8,6 +8,7 @@ import { detectZone, submitOrder, type DetectZoneResult } from "@/app/(store)/ch
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cart } from "@/lib/cart/store";
 import { formatCents } from "@/lib/money";
+import { mapsLink } from "@/lib/orders/maps-link";
 import { cn } from "@/lib/cn";
 import type { Product } from "@/types/catalog";
 import type { OrderingConfig } from "@/types/ordering";
@@ -174,7 +175,7 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
 
           {fulfillment === "delivery" ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              {/* Ubicación exacta: el repartidor recibe el enlace de Google Maps */}
+              {/* Ubicación exacta: el repartidor recibe el enlace del mapa (OpenStreetMap) */}
               <div className="flex flex-col gap-3 rounded-card bg-bg p-4 ring-1 ring-line sm:col-span-2">
                 {coords ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -182,8 +183,8 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
                       <MapPin className="size-5 shrink-0 text-success" aria-hidden />
                       <span className="min-w-0">
                         <strong>Ubicación guardada.</strong>{" "}
-                        <a href={`https://maps.google.com/?q=${coords.lat},${coords.lng}`} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline">
-                          Ver en Google Maps
+                        <a href={mapsLink(coords.lat, coords.lng) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline">
+                          Ver en el mapa
                         </a>
                       </span>
                     </span>

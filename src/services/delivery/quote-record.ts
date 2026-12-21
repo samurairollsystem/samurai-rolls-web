@@ -1,15 +1,14 @@
 /**
  * Qué se guarda y qué ve el cliente de una cotización (Fase 4). Puro.
  *
- * Condiciones de Google Maps Platform (Service Specific Terms, §19 Routes
- * API, revisadas el 20-12-2026): de Routes API solo se pueden cachear
- * latitud/longitud hasta 30 días. La DISTANCIA es contenido de Google sin
- * permiso de caché ni almacenamiento, así que:
+ * La distancia por carretera es contenido del proveedor de rutas y no se
+ * guarda (regla que viene de cuando se evaluó un proveedor de pago; hoy no
+ * hay ninguno conectado):
  *  - distance_m se guarda SIEMPRE en null;
  *  - el desglose guardado (que create_order() copia al pedido para siempre)
  *    no lleva distance_m ni distance_km;
  *  - se conservan los importes (base, por distancia, recargos, final): son
- *    el precio de Samurai Rolls, no contenido de Google.
+ *    el precio de Samurai Rolls.
  *  - el cliente no recibe la distancia, solo el precio o "costo por confirmar".
  * Detalle y propuesta de migración: docs/DATABASE.md §8.1.
  */
@@ -17,13 +16,13 @@ import type { TablesInsert } from "@/types/database";
 import type { RouteResult } from "@/integrations/routes/types";
 import { PENDING_LABEL, type QuoteFlowResult, type QuoteOutcome } from "./quote-flow";
 
-/** Claves del desglose que contienen contenido de Google: nunca se guardan. */
-export const GOOGLE_CONTENT_KEYS = ["distance_m", "distance_km"] as const;
+/** Claves del desglose con contenido del proveedor de rutas: nunca se guardan. */
+export const ROUTE_CONTENT_KEYS = ["distance_m", "distance_km"] as const;
 
 export function storableBreakdown(flow: QuoteFlowResult): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(flow.calculation.breakdown)) {
-    if (!(GOOGLE_CONTENT_KEYS as readonly string[]).includes(k)) out[k] = v;
+    if (!(ROUTE_CONTENT_KEYS as readonly string[]).includes(k)) out[k] = v;
   }
   out.outcome = flow.outcome;
   out.route_requested = flow.route !== null;

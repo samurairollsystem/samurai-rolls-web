@@ -169,25 +169,18 @@ WHATSAPP_TEST_RECIPIENTS=584140000000,584121111111
 
 Solo se envía a esos números (con código de país; se ignoran espacios, `+` y guiones). A cualquier otro cliente, el envío se bloquea y queda registrado como fallido, sin guardar el número en los logs. Sin la lista, aunque pongas el `1`, sigue bloqueado. Si no hay envío automático, el panel ofrece el botón manual de WhatsApp como siempre.
 
-### Google Routes (opcional y de pago) fuera de producción
-Bloqueado por defecto, aunque `MAPS_SERVER_KEY` exista: cada consulta gasta cuota de Google. Para probarlo a propósito (en `.env.local` o en Preview → `staging`):
-
-```
-MAPS_SERVER_KEY=tu-clave-de-pruebas
-MAPS_ALLOW_NON_PRODUCTION=1
-```
-
-Sin la clave, o bloqueado, las zonas por distancia quedan en «Costo por confirmar». En producción se usa la clave si está definida. Además, `delivery_config.engine_enabled` debe estar en `true` para que el servicio cotice, y `daily_route_cap` limita las consultas por día (hora de Caracas).
-
-### Mapa del panel de Entregas
-El editor de zonas usa software libre y sin costo: MapLibre GL JS, los mapas de OpenStreetMap servidos por OpenFreeMap y Terra Draw. No necesita claves ni facturación. Solo requiere que el navegador tenga WebGL y conexión a `tiles.openfreemap.org`; si no carga, la cobertura se sigue editando con GeoJSON.
+### Mapas y ubicación (sin Google)
+El proyecto no usa Google Maps ni ningún servicio de mapas de pago, en ningún entorno:
+- **Editor de zonas:** MapLibre GL JS, mapas de OpenStreetMap servidos por OpenFreeMap y Terra Draw. Sin claves ni facturación. Requiere WebGL y conexión a `tiles.openfreemap.org`; si no carga, la cobertura se edita con GeoJSON.
+- **Ubicación del cliente:** el GPS del navegador. La zona se calcula en el servidor por polígono, sin llamadas externas.
+- **Enlaces de ubicación** (panel y Caja): OpenStreetMap.
+- **Distancia por carretera:** no hay proveedor conectado; las zonas «por distancia» quedan «Costo por confirmar». Para cobrar por lejanía, usa zonas fijas anidadas (anillos).
 
 ### Archivos involucrados
 - `src/config/environment.ts`: detección del entorno (normal y estricta).
 - `src/config/site-url.ts`: URL de los enlaces de seguimiento.
 - `src/integrations/whatsapp/send-policy.ts`: qué se puede enviar en cada entorno.
 - `src/integrations/whatsapp/cloud-api.ts`: aplica la política antes de cada envío.
-- `src/integrations/routes/call-policy.ts`: cuándo se puede consultar Google Routes y lectura de `MAPS_SERVER_KEY`.
 - `src/components/layout/environment-banner.tsx`: la franja, en el layout raíz (tienda y panel).
 - `src/app/layout.tsx` y `src/app/admin/layout.tsx`: prefijo del título y `noindex`.
 - `.github/workflows/ci.yml` (llega en `docs/ci/ci.yml`; ver paso 0): verificación automática (lint, tipos, pruebas unitarias, pruebas de BD y build).

@@ -5,7 +5,6 @@ import "server-only";
  * la base aplica RLS (solo admin ve todas las zonas y recargos; la
  * configuración la leen admin y caja). Nunca usa la clave secreta.
  */
-import { getRouteCallPolicy, readMapsServerKey } from "@/integrations/routes/call-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { surchargeFromRow, zoneFromRow, type DeliverySurcharge, type DeliveryZone } from "@/services/delivery/types";
 
@@ -32,19 +31,13 @@ export type AdminDeliveryConfig = {
 };
 
 /** Estado de la clave del servidor: nunca su valor. */
-export type MapsKeyStatus = { configured: boolean; callsAllowed: boolean; reason: string | null };
 
 export type DeliveryAdminData = {
   config: AdminDeliveryConfig;
   zones: AdminDeliveryZone[];
   surcharges: AdminSurcharge[];
-  keyStatus: MapsKeyStatus;
 };
 
-export function getMapsKeyStatus(): MapsKeyStatus {
-  const policy = getRouteCallPolicy();
-  return { configured: readMapsServerKey() !== undefined, callsAllowed: policy.mode === "live", reason: policy.mode === "blocked" ? policy.reason : null };
-}
 
 /** null si la base no responde o la migración del motor no está aplicada. */
 export async function getDeliveryAdminData(): Promise<DeliveryAdminData | null> {
@@ -77,7 +70,6 @@ export async function getDeliveryAdminData(): Promise<DeliveryAdminData | null> 
     },
     zones: zones.data.map((r) => ({ ...zoneFromRow(r), description: r.description, feeVesCents: r.fee_ves_cents, createdAt: r.created_at, updatedAt: r.updated_at })),
     surcharges: surcharges.data.map((r) => ({ ...surchargeFromRow(r), updatedAt: r.updated_at })),
-    keyStatus: getMapsKeyStatus(),
   };
 }
 

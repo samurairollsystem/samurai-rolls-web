@@ -2,13 +2,15 @@
  * Contrato común de los proveedores de distancia por carretera (Fase 4).
  *
  * El motor geográfico, el tarifario, el checkout y los pedidos solo conocen
- * este contrato: cambiar de Google a Mapbox es escribir otro adaptador que
- * cumpla `RouteProvider`, sin tocar nada más.
+ * este contrato: agregar un proveedor (p. ej. OSRM libre) es escribir un
+ * adaptador que cumpla `RouteProvider`, sin tocar nada más. Hoy no hay
+ * ninguno conectado (ver integrations/routes/index.ts).
  *
  * Módulo puro: sin red, sin variables de entorno, sin `server-only`.
  */
 import { haversineMeters, isValidLatLng, type LatLng } from "@/lib/geo";
 
+/** Valores del enum delivery_provider de la base (heredados; ninguno está conectado). */
 export type RouteProviderName = "google" | "mapbox";
 
 /** Código normalizado del resultado (cabe en delivery_provider_calls.status: ^[a-z_]{2,40}$). */

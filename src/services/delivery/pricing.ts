@@ -1,6 +1,6 @@
 /**
  * Motor tarifario del delivery (Fase 3). Funciones PURAS: no consultan
- * Google, la base ni el reloj, y no modifican sus argumentos. La distancia
+ * proveedores de rutas, la base ni el reloj, y no modifican sus argumentos. La distancia
  * por carretera llega desde fuera (Fase 4); aquí nunca se estima.
  *
  * Reglas:
@@ -161,7 +161,7 @@ export function caracasLocalTime(date: Date): LocalTime {
 
 export type PriceInput = {
   zone: DeliveryZone;
-  /** Distancia por carretera en metros (Google Routes, Fase 4). Nunca línea recta. */
+  /** Distancia por carretera en metros (de un proveedor de rutas; hoy ninguno). Nunca línea recta. */
   distanceMeters?: number | null;
   config: TariffConfig;
   surcharges: readonly DeliverySurcharge[];
@@ -303,7 +303,7 @@ export type CalculateInput = {
 /**
  * Cálculo completo: valida el destino, identifica la zona y aplica la tarifa.
  * Pensado para llamarse dos veces en la Fase 4: primero sin distancia (si
- * devuelve "needs_route", se pide la ruta a Google) y después con ella.
+ * devuelve "needs_route", se pide la ruta al proveedor, si hay uno) y después con ella.
  */
 export function calculateDelivery(input: CalculateInput): DeliveryCalculation & { skipped: SkippedZone[] } {
   if (!isValidLatLng(input.point)) {
