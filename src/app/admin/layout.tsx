@@ -7,7 +7,8 @@ import { SetupNotice } from "@/components/admin/setup-notice";
 import { environmentTitlePrefix } from "@/config/environment";
 import { SIDEBAR_COOKIE } from "@/config/navigation";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { requireStaff } from "@/lib/auth";
+import { hasAnyRole, requireStaff } from "@/lib/auth";
+import { NewOrderAlerts } from "@/components/admin/orders/new-order-alerts";
 import { getPublicEnv } from "@/lib/env";
 import { getSiteSettings } from "@/services/site.service";
 import { ROLE_LABELS } from "@/types/auth";
@@ -51,6 +52,8 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
           initialCollapsed={collapsed}
           brand={<BrandMark settings={settings} href="/admin" />}
         />
+        {/* Avisos de pedido nuevo (sonido, aviso flotante y título): solo caja y administración */}
+        {hasAnyRole(staff, ["admin", "cashier"]) && <NewOrderAlerts />}
         <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8 xl:py-6">
           <AdminSectionTitle roles={staff.roles} />
           {children}

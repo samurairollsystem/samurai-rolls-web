@@ -20,7 +20,7 @@ const STATUS_TEXT: Record<Simulation["status"], string> = {
 };
 
 const REASON_TEXT: Record<Simulation["reason"], string> = {
-  free_zone: "Zona gratuita: USD 0 sin importar la distancia.",
+  free_zone: "Zona gratuita: 0 USD sin importar la distancia.",
   distance_rate: "Tarifa por distancia aplicada.",
   fixed_rate: "Tarifa fija de la zona.",
   invalid_coordinates: "Coordenadas no válidas.",

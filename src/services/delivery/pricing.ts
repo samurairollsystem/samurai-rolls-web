@@ -4,7 +4,7 @@
  * por carretera llega desde fuera (Fase 4); aquí nunca se estima.
  *
  * Reglas:
- * - Zona gratuita: siempre USD 0. No depende de la distancia, del importe
+ * - Zona gratuita: siempre 0 USD. No depende de la distancia, del importe
  *   del pedido ni de recargos, y no necesita ruta.
  * - Zona por distancia:
  *     bruto = base + round(metros × precio_por_km / 1000) + recargos

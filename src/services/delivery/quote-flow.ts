@@ -4,7 +4,7 @@
  *
  * Orden obligatorio:
  *  1. Destino verificado → zona (motor geográfico de la Fase 3).
- *  2. Gratuita → USD 0, sin llamar al proveedor.
+ *  2. Gratuita → 0 USD, sin llamar al proveedor.
  *  3. Fuera de cobertura / coordenadas inválidas → rechazo, sin llamar.
  *  4. Fija → su tarifa, sin llamar.
  *  5. Por distancia → distancia por carretera del proveedor → motor tarifario.

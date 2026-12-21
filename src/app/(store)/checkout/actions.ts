@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { refreshRateIfStale } from "@/services/exchange-rate.service";
 import { sendAutomaticNotification } from "@/services/notifications.service";
+import { locateZone } from "@/services/delivery/locate.service";
 import { placeOrder, type CheckoutInput } from "@/services/orders.service";
 
 export type SubmitOrderResult = { ok: true; orderNumber: string; token: string } | { ok: false; error: string };
@@ -23,4 +24,19 @@ export async function submitOrder(input: CheckoutInput & { website?: string }): 
   if (result.ok && !result.data.duplicate) after(() => sendAutomaticNotification(result.data.orderId, "order_received"));
   if (!result.ok) return { ok: false, error: result.error };
   return { ok: true, orderNumber: result.data.orderNumber, token: result.data.publicToken };
+}
+
+export type DetectZoneResult = { status: "matched"; zoneId: string; zoneName: string } | { status: "no_zone" | "ambiguous" | "invalid" | "unavailable" };
+
+/**
+ * Zona de delivery para la ubicación GPS del cliente, para mostrar el costo
+ * antes de confirmar. Al crear el pedido el servidor la vuelve a calcular.
+ */
+export async function detectZone(lat: number, lng: number): Promise<DetectZoneResult> {
+  if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return { status: "invalid" };
+  try {
+    return await locateZone(lat, lng);
+  } catch {
+    return { status: "unavailable" };
+  }
 }

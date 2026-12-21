@@ -1,5 +1,4 @@
 import "server-only";
-
 /**
  * Pedidos del lado del cliente (checkout de invitados).
  * ---------------------------------------------------------------
@@ -8,6 +7,7 @@ import "server-only";
  * transacción, y es idempotente por client_request_id.
  */
 import { z } from "zod";
+import { locateZone } from "@/services/delivery/locate.service";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import type { Json } from "@/types/database";
@@ -27,7 +27,11 @@ export const checkoutSchema = z.object({
       line: z.string().trim().min(3).max(300),
       reference: z.string().trim().max(300).default(""),
       zoneId: z.uuid().optional(),
+      /** Ubicación del navegador (botón «Detectar mi ubicación»); las dos o ninguna */
+      lat: z.number().min(-90).max(90).optional(),
+      lng: z.number().min(-180).max(180).optional(),
     })
+    .refine((a) => (a.lat === undefined) === (a.lng === undefined), { message: "Ubicación incompleta" })
     .optional(),
   paymentMethodId: z.uuid(),
   notes: z.string().trim().max(500).default(""),
@@ -71,12 +75,32 @@ export async function placeOrder(input: CheckoutInput): Promise<ServiceResult<Pl
   const d = parsed.data;
   if (d.fulfillment === "delivery" && !d.address) return { ok: false, error: "Escribe la dirección de entrega." };
 
+  // Con GPS, la zona la decide el servidor por polígono (no la que mande el
+  // navegador). Si no cae en ningún polígono, vale la que eligió el cliente.
+  let zoneId = d.address?.zoneId ?? null;
+  let zoneSource: "polygon" | "list" = "list";
+  if (d.fulfillment === "delivery" && d.address?.lat !== undefined && d.address.lng !== undefined) {
+    const found = await locateZone(d.address.lat, d.address.lng);
+    if (found.status === "matched") {
+      zoneId = found.zoneId;
+      zoneSource = "polygon";
+    }
+  }
+
   const payload = {
     client_request_id: d.clientRequestId,
     currency: d.currency,
     fulfillment: d.fulfillment,
     customer: { name: d.customer.name, phone: d.customer.phone, email: d.customer.email },
-    address: d.address ? { line: d.address.line, reference: d.address.reference, zone_id: d.address.zoneId ?? null } : null,
+    address: d.address
+      ? {
+          line: d.address.line,
+          reference: d.address.reference,
+          zone_id: zoneId,
+          zone_source: zoneSource,
+          ...(d.address.lat !== undefined && d.address.lng !== undefined ? { lat: d.address.lat, lng: d.address.lng } : {}),
+        }
+      : null,
     payment_method_id: d.paymentMethodId,
     notes: d.notes,
     items: d.items.map((i) => ({ product_id: i.productId, quantity: i.quantity, option_ids: i.optionIds, notes: i.notes })),

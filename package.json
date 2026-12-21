@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:db": "node supabase/tests/run-migrations.mjs && node supabase/tests/delivery-engine.mjs && node supabase/tests/delivery-admin.mjs",
+    "test:db": "node supabase/tests/run-migrations.mjs && node supabase/tests/delivery-engine.mjs && node supabase/tests/delivery-admin.mjs && node supabase/tests/checkout-location.mjs",
     "gen:types": "node supabase/tests/gen-types.mjs",
     "test:unit": "node --import ./tests/register.mjs --test \"tests/**/*.test.mjs\"",
     "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db && npm run build"

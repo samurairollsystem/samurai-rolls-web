@@ -51,6 +51,8 @@ export const adminGroups: Record<AdminGroup, string> = {
  * Pagos y entrega son una sola página (/admin/ventas): un solo acceso.
  */
 export const adminModules: AdminModule[] = [
+  { slug: "caja", label: "Caja", group: "operaciones", roles: ["admin", "cashier"], status: "ready",
+    description: "Modo caja: verificar pagos, cocina y despacho en una sola pantalla, con botones grandes." },
   { slug: "pedidos", label: "Pedidos", group: "operaciones", roles: ["admin", "cashier", "kitchen"], status: "ready",
     includes: ["/admin/pagos"],
     description: "Pedidos entrantes, verificación de pagos, estados e historial." },

@@ -131,6 +131,9 @@ export type AdminOrder = AdminOrderSummary & {
   cancelReason: string | null;
   paymentMethodName: string;
   paymentMethodId: string | null;
+  /** Ubicación GPS del cliente (null si no la compartió) */
+  deliveryLat: number | null;
+  deliveryLng: number | null;
   items: { id: number; name: string; quantity: number; lineTotalCents: number; notes: string; options: { group?: string; name?: string }[] }[];
   payments: { id: string; status: PaymentStatus; amountCents: number; currency: CurrencyCode; reportedAt: string | null; customerReference: string; rejectionReason: string | null; createdAt: string }[];
   events: { id: number; type: string; toStatus: OrderStatus | null; createdAt: string; details: Record<string, unknown> }[];
@@ -199,7 +202,7 @@ export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
     .from("orders")
     .select(
       `${SUMMARY_COLS}, customer_email, delivery_zone_name, delivery_address, delivery_reference, subtotal_cents, discount_cents,
-       delivery_fee_cents, customer_notes, cancel_reason, payment_method_id, method:payment_methods(display_name),
+       delivery_fee_cents, customer_notes, cancel_reason, payment_method_id, delivery_lat, delivery_lng, method:payment_methods(display_name),
        order_items(id, product_name, quantity, line_total_cents, notes, options),
        order_events(id, event_type, to_status, created_at, details)`,
     )
@@ -208,6 +211,7 @@ export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
       SummaryRow & {
         customer_email: string; delivery_zone_name: string; delivery_address: string; delivery_reference: string;
         subtotal_cents: number; discount_cents: number; delivery_fee_cents: number; customer_notes: string; cancel_reason: string | null; payment_method_id: string | null;
+        delivery_lat: number | string | null; delivery_lng: number | string | null;
         method: { display_name: string } | null;
         order_items: { id: number; product_name: string; quantity: number; line_total_cents: number; notes: string; options: unknown }[];
         order_events: { id: number; event_type: string; to_status: OrderStatus | null; created_at: string; details: unknown }[];
@@ -228,6 +232,8 @@ export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
     cancelReason: data.cancel_reason,
     paymentMethodName: data.method?.display_name ?? "",
     paymentMethodId: data.payment_method_id,
+    deliveryLat: data.delivery_lat === null ? null : Number(data.delivery_lat),
+    deliveryLng: data.delivery_lng === null ? null : Number(data.delivery_lng),
     items: [...data.order_items]
       .sort((a, b) => a.id - b.id)
       .map((i) => ({
@@ -260,4 +266,39 @@ export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
         details: e.details && typeof e.details === "object" && !Array.isArray(e.details) ? (e.details as Record<string, unknown>) : {},
       })),
   };
+}
+
+export type NewOrderAlert = { id: string; orderNumber: string; totalCents: number; currency: CurrencyCode; createdAt: string; customerName: string };
+
+/**
+ * Pedidos creados después de `since` (para las alertas del panel). Sin `since`
+ * solo devuelve el cursor: la fecha del pedido más reciente, sin alertas, así
+ * al abrir el panel por primera vez no suenan los pedidos viejos. RLS limita
+ * lo que cada rol puede ver. Como mucho 10 por consulta.
+ */
+export async function listOrdersCreatedAfter(since: string | null): Promise<{ cursor: string; orders: NewOrderAlert[] }> {
+  const now = new Date().toISOString();
+  if (!getPublicEnv()) return { cursor: since ?? now, orders: [] };
+  const supabase = await createSupabaseServerClient();
+  if (!since) {
+    const { data } = await supabase.from("orders").select("created_at").order("created_at", { ascending: false }).limit(1).returns<{ created_at: string }[]>();
+    return { cursor: data?.[0]?.created_at ?? now, orders: [] };
+  }
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, order_number, total_cents, currency, created_at, customer_name")
+    .gt("created_at", since)
+    .order("created_at", { ascending: true })
+    .limit(10)
+    .returns<{ id: string; order_number: string; total_cents: number; currency: CurrencyCode; created_at: string; customer_name: string }[]>();
+  if (error) throw new Error(`No se pudieron leer los pedidos nuevos: ${error.message}`);
+  const orders = (data ?? []).map((r) => ({
+    id: r.id,
+    orderNumber: r.order_number,
+    totalCents: Number(r.total_cents),
+    currency: r.currency,
+    createdAt: r.created_at,
+    customerName: r.customer_name,
+  }));
+  return { cursor: orders.at(-1)?.createdAt ?? since, orders };
 }

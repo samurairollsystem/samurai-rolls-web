@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OrderList } from "@/components/admin/orders/order-list";
 import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
 import { tabCounts } from "@/components/admin/orders/tab-counts";
+import { SoundToggle } from "@/components/admin/orders/new-order-alerts";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { RememberListUrl } from "@/components/admin/back-link";
@@ -43,9 +44,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
         <RememberListUrl />
       </Suspense>
       <AutoRefresh />
-      <header className="flex flex-col gap-2">
-        <h1 className="display page-title xl:text-5xl">Pedidos</h1>
-        <p className="text-fg-muted">Se actualiza sola cada 20 segundos. Los más antiguos primero.</p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <h1 className="display page-title xl:text-5xl">Pedidos</h1>
+          <p className="text-fg-muted">Se actualiza sola cada pocos segundos. Los más antiguos primero.</p>
+        </div>
+        {canCash && <SoundToggle />}
       </header>
       <SectionTabs section="pedidos" roles={staff.roles} counts={counts} />
       {/* Los filtros se desplazan de lado; el degradado avisa que hay más a la derecha */}

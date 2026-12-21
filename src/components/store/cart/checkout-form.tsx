@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { submitOrder } from "@/app/(store)/checkout/actions";
+import { Crosshair, MapPin, X } from "lucide-react";
+import { detectZone, submitOrder, type DetectZoneResult } from "@/app/(store)/checkout/actions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cart } from "@/lib/cart/store";
 import { formatCents } from "@/lib/money";
@@ -45,6 +46,10 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
   const { lines, currency, subtotalCents, hasProblems } = useCartDetails(products, config.currencies, config.defaultCurrency);
   const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">(config.deliveryEnabled ? "delivery" : "pickup");
   const [zoneId, setZoneId] = useState(config.zones[0]?.id ?? "");
+  // Ubicación GPS: si cae en un polígono, la zona se elige sola; si no, queda la lista
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geo, setGeo] = useState<"idle" | "locating" | "denied" | "error" | "unsupported">("idle");
+  const [detected, setDetected] = useState<DetectZoneResult | null>(null);
   const methods = config.paymentMethods.filter((m) => m.currencies.includes(currency));
   const [methodId, setMethodId] = useState("");
   const selectedMethod = methods.find((m) => m.id === methodId) ?? methods[0];
@@ -68,7 +73,29 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
     );
   }
 
-  const zone = config.zones.find((z) => z.id === zoneId);
+  const autoZone = detected?.status === "matched" ? config.zones.find((z) => z.id === detected.zoneId) : undefined;
+  const zone = autoZone ?? config.zones.find((z) => z.id === zoneId);
+
+  function locate() {
+    if (!("geolocation" in navigator)) return setGeo("unsupported");
+    setGeo("locating");
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const point = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) };
+        setCoords(point);
+        setGeo("idle");
+        setDetected(await detectZone(point.lat, point.lng).catch(() => ({ status: "unavailable" as const })));
+      },
+      (err) => setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "error"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
+
+  function clearLocation() {
+    setCoords(null);
+    setDetected(null);
+    setGeo("idle");
+  }
   const zoneFee = zone ? (currency === "USD" ? zone.feeUsdCents : zone.feeVesCents) : null;
   const feeKnown = fulfillment === "pickup" || zoneFee !== null;
   const totalCents = subtotalCents + (fulfillment === "delivery" ? zoneFee ?? 0 : 0);
@@ -84,7 +111,10 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
         currency,
         fulfillment,
         customer: { name: text("name"), phone: text("phone"), email: text("email") },
-        address: fulfillment === "delivery" ? { line: text("address"), reference: text("reference"), zoneId: zoneId || undefined } : undefined,
+        address:
+          fulfillment === "delivery"
+            ? { line: text("address"), reference: text("reference"), zoneId: (zone?.id ?? zoneId) || undefined, ...(coords ?? {}) }
+            : undefined,
         paymentMethodId: selectedMethod.id,
         notes: text("notes"),
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity, optionIds: [], notes: l.notes })),
@@ -144,7 +174,46 @@ export function CheckoutForm({ products, config }: { products: Product[]; config
 
           {fulfillment === "delivery" ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              {config.zones.length > 0 && (
+              {/* Ubicación exacta: el repartidor recibe el enlace de Google Maps */}
+              <div className="flex flex-col gap-3 rounded-card bg-bg p-4 ring-1 ring-line sm:col-span-2">
+                {coords ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2 text-sm">
+                      <MapPin className="size-5 shrink-0 text-success" aria-hidden />
+                      <span className="min-w-0">
+                        <strong>Ubicación guardada.</strong>{" "}
+                        <a href={`https://maps.google.com/?q=${coords.lat},${coords.lng}`} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline">
+                          Ver en Google Maps
+                        </a>
+                      </span>
+                    </span>
+                    <button type="button" onClick={clearLocation} className="inline-flex h-10 items-center gap-1.5 rounded-control px-3 text-sm font-bold text-fg-muted ring-1 ring-inset ring-line-strong hover:text-fg">
+                      <X className="size-4" aria-hidden /> Quitar
+                    </button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="secondary" className="w-full sm:w-auto sm:self-start" onClick={locate} disabled={geo === "locating"}>
+                    <Crosshair className="size-4" aria-hidden />
+                    {geo === "locating" ? "Buscando tu ubicación…" : "Detectar mi ubicación (GPS)"}
+                  </Button>
+                )}
+                <p className="text-xs text-fg-muted" aria-live="polite">
+                  {geo === "denied"
+                    ? "No diste permiso de ubicación. Puedes elegir tu zona abajo y, al confirmar, enviarnos tu ubicación por WhatsApp."
+                    : geo === "error"
+                      ? "No pudimos obtener tu ubicación. Inténtalo de nuevo o elige tu zona abajo."
+                      : geo === "unsupported"
+                        ? "Tu navegador no permite detectar la ubicación. Elige tu zona abajo."
+                        : coords && !detected
+                          ? "Buscando tu zona…"
+                          : autoZone
+                          ? `Zona detectada: ${autoZone.name}.`
+                          : coords && detected
+                            ? "No pudimos ubicar tu zona automáticamente: elígela abajo."
+                            : "Opcional. ¿Prefieres no usar el GPS? Al confirmar podrás enviarnos tu ubicación por WhatsApp."}
+                </p>
+              </div>
+              {config.zones.length > 0 && !autoZone && (
                 <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">
                   Zona
                   <select className="field font-normal" value={zoneId} onChange={(e) => setZoneId(e.target.value)}>

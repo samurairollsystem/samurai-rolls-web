@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  Calculator,
   ChevronsLeft,
   ChevronsRight,
   ExternalLink,
@@ -58,6 +59,7 @@ import type { StaffRole } from "@/types/auth";
  */
 
 const ICONS: Record<string, LucideIcon> = {
+  caja: Calculator,
   pedidos: ReceiptText,
   impresion: Printer,
   productos: UtensilsCrossed,
@@ -390,6 +392,9 @@ export function AdminSidebar({
       setTabletOpen((v) => !v);
     }
   };
+
+  // Modo caja: pantalla enfocada, sin barra lateral (tiene su propio «← Panel»)
+  if (pathname.startsWith("/admin/caja")) return tooltip.node;
 
   return (
     <>

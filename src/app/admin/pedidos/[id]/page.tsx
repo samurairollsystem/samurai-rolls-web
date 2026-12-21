@@ -17,6 +17,9 @@ import { getMessageOrder, listOrderNotifications } from "@/services/notification
 import { getOrderingConfig } from "@/services/ordering.service";
 import { CustomerMessages, type MessageRow } from "./customer-messages";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type OrderStatus } from "@/types/ordering";
+import { nextStep } from "@/lib/orders/next-step";
+import { ticketPayload } from "@/lib/orders/ticket-payload";
+import { mapsLink } from "@/lib/orders/maps-link";
 import { AdjustOrder, AdvanceOrder, ApprovePayment, CancelOrder, RejectPayment, ReopenPayment } from "./order-actions";
 
 export const metadata: Metadata = { title: "Pedido" };
@@ -31,21 +34,6 @@ const EVENT_LABELS: Record<string, string> = {
   adjustments_set: "Total ajustado",
   refund_recorded: "Reembolso registrado",
 };
-
-function nextStep(status: OrderStatus, fulfillment: "delivery" | "pickup"): { next: OrderStatus; label: string } | null {
-  switch (status) {
-    case "confirmed":
-      return { next: "preparing", label: "Empezar a preparar" };
-    case "preparing":
-      return { next: "ready", label: "Marcar como listo" };
-    case "ready":
-      return fulfillment === "delivery" ? { next: "out_for_delivery", label: "Salió a entregar" } : { next: "delivered", label: "Entregado al cliente" };
-    case "out_for_delivery":
-      return { next: "delivered", label: "Marcar como entregado" };
-    default:
-      return null;
-  }
-}
 
 export default async function OrderDetailPage({ params }: PageProps<"/admin/pedidos/[id]">) {
   const staff = await requireStaff(["admin", "cashier", "kitchen"]);
@@ -66,7 +54,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 xl:max-w-6xl">
-      <AutoRefresh seconds={30} />
+      <AutoRefresh seconds={10} />
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/pedidos" label="Pedidos" />
         <div className="flex flex-wrap items-center gap-3">
@@ -74,26 +62,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
           <Badge tone={order.status === "cancelled" ? "danger" : order.status === "pending_payment" ? "warning" : "gold"}>{ORDER_STATUS_LABELS[order.status]}</Badge>
         </div>
         {order.status !== "pending_payment" && order.status !== "cancelled" && (
-          <PrintButtons
-            businessName={settings.businessName}
-            payload={{
-              order_number: order.orderNumber,
-              created_at: order.createdAt,
-              customer_name: order.customerName,
-              customer_phone: order.customerPhone,
-              fulfillment: order.fulfillment,
-              delivery_address: order.deliveryAddress,
-              delivery_reference: order.deliveryReference,
-              delivery_zone: order.deliveryZoneName,
-              customer_notes: order.customerNotes,
-              currency: order.currency,
-              subtotal_cents: order.subtotalCents,
-              discount_cents: order.discountCents,
-              delivery_fee_cents: order.deliveryFeeCents,
-              total_cents: order.totalCents,
-              items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, options: i.options, notes: i.notes, line_total_cents: i.lineTotalCents })),
-            }}
-          />
+          <PrintButtons businessName={settings.businessName} payload={ticketPayload(order)} />
         )}
         <p className="text-sm text-fg-muted">
           {time.format(new Date(order.createdAt))} · {order.fulfillment === "delivery" ? "Delivery" : "Retiro en el local"} · {order.paymentMethodName}
@@ -227,6 +196,15 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
                 <dt className="text-fg-subtle">Dirección</dt>
                 <dd>{order.deliveryAddress}</dd>
                 {order.deliveryReference && <dd className="text-fg-muted">Ref.: {order.deliveryReference}</dd>}
+                <dd className="mt-1">
+                  {mapsLink(order.deliveryLat, order.deliveryLng) ? (
+                    <a href={mapsLink(order.deliveryLat, order.deliveryLng)!} target="_blank" rel="noopener noreferrer" className="font-bold text-gold underline">
+                      Ver ubicación en Google Maps
+                    </a>
+                  ) : (
+                    <span className="text-fg-subtle">Sin ubicación GPS: pídela por WhatsApp si hace falta.</span>
+                  )}
+                </dd>
               </div>
             )}
           </dl>

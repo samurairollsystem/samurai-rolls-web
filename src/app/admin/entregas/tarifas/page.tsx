@@ -23,7 +23,7 @@ export default async function DeliveryTariffsPage() {
       <div className="grid gap-6 xl:grid-cols-2 xl:items-start xl:gap-5">
         <Panel title="Fórmula" description="La aplica el motor de tarifas en el servidor. Esta pantalla no la reimplementa: las vistas previas llaman al mismo motor.">
           <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
-            <li><strong>Zona gratuita:</strong> USD 0. No mira la distancia, el monto del pedido ni los recargos.</li>
+            <li><strong>Zona gratuita:</strong> 0 USD. No mira la distancia, el monto del pedido ni los recargos.</li>
             <li><strong>Zona fija:</strong> su tarifa fija en USD, sin distancia ni recargos.</li>
             <li>
               <strong>Zona por distancia:</strong>

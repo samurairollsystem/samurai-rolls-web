@@ -23,7 +23,7 @@ export default async function DeliverySurchargesPage() {
       {header}
       <Panel
         title="Recargos"
-        description="Solo afectan a zonas por distancia: las fijas cobran su tarifa y las gratuitas siempre USD 0. Un horario con inicio mayor que el fin cruza la medianoche y cuenta para el día en que empieza."
+        description="Solo afectan a zonas por distancia: las fijas cobran su tarifa y las gratuitas siempre 0 USD. Un horario con inicio mayor que el fin cruza la medianoche y cuenta para el día en que empieza."
       >
         <SurchargesEditor surcharges={data.surcharges} zones={data.zones} activeNowIds={activeNowIds} />
       </Panel>

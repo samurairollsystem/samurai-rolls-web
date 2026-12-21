@@ -22,6 +22,7 @@ export type OpState = { ok?: boolean; error?: string; message?: string };
 const uuid = z.uuid();
 const done = (id: string, message: string): OpState => {
   revalidatePath(`/admin/pedidos/${id}`);
+  revalidatePath("/admin/caja");
   return { ok: true, message };
 };
 

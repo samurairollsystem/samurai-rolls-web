@@ -166,7 +166,7 @@ export function ZoneEditor({
             <h2 className="display text-3xl xl:text-2xl">Tarifa · {PRICING_MODE_LABELS[mode]}</h2>
             {mode === "free" && (
               <p className="rounded-card bg-success-soft p-3 text-sm text-success">
-                Siempre USD 0, sin importar la distancia ni el monto del pedido. No admite tarifa base, precio por km ni recargos.
+                Siempre 0 USD, sin importar la distancia ni el monto del pedido. No admite tarifa base, precio por km ni recargos.
               </p>
             )}
             {mode !== "free" && (

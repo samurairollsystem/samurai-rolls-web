@@ -28,10 +28,10 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 xl:max-w-7xl xl:gap-6">
-      <AutoRefresh seconds={60} />
+      <AutoRefresh seconds={30} />
       <header className="flex flex-col gap-2">
         <h1 className="display page-title xl:text-5xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
-        <p className="text-fg-muted">{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Datos actualizados cada minuto.</p>
+        <p className="text-fg-muted">{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Datos actualizados cada 30 segundos.</p>
       </header>
 
       {staff.roles.includes("admin") && pending.length > 0 && (

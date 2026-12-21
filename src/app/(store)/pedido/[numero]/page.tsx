@@ -55,6 +55,7 @@ async function OrderBody({ params, searchParams }: PageProps<"/pedido/[numero]">
   const waDigits = settings.whatsapp.replace(/\D/g, "");
   const whatsappBase = waDigits ? `https://wa.me/${waDigits}` : null;
   const helpLink = buildWhatsAppLink(settings.whatsapp, `Hola, tengo una consulta sobre mi pedido ${order.orderNumber}.`);
+  const locationLink = buildWhatsAppLink(settings.whatsapp, `Hola, les envío mi ubicación para el pedido ${order.orderNumber}.`);
   const money = (c: number) => formatCents(c, order.currency);
   const open = order.status !== "delivered" && order.status !== "cancelled";
   const stepIndex = STEPS.indexOf(order.status === "out_for_delivery" ? "ready" : order.status);
@@ -156,6 +157,19 @@ async function OrderBody({ params, searchParams }: PageProps<"/pedido/[numero]">
           </div>
         </dl>
       </section>
+
+      {/* Alternativa al GPS: el cliente envía su ubicación desde WhatsApp */}
+      {order.fulfillment === "delivery" && open && locationLink && (
+        <section className="flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
+          <h2 className="display text-3xl">Tu ubicación</h2>
+          <p className="text-sm text-fg-muted">
+            Si no compartiste tu ubicación al pedir, envíala por WhatsApp: se abre el chat con el mensaje listo; solo adjunta tu ubicación con el clip (📎 → Ubicación).
+          </p>
+          <ExternalButtonLink href={locationLink} className="w-full justify-center sm:w-auto sm:self-start">
+            Compartir ubicación por WhatsApp
+          </ExternalButtonLink>
+        </section>
+      )}
 
       {helpLink && (
         <ExternalButtonLink href={helpLink} variant="secondary" className="self-start">

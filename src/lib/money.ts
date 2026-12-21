@@ -1,14 +1,18 @@
 import type { CurrencyCode } from "@/config/currency";
 import type { Money } from "@/types/catalog";
 
-const formatters: Record<CurrencyCode, Intl.NumberFormat> = {
-  USD: new Intl.NumberFormat("es-VE", { style: "currency", currency: "USD" }),
-  VES: new Intl.NumberFormat("es-VE", { style: "currency", currency: "VES" }),
-};
+/**
+ * Formato único de montos en toda la app (tienda, panel, tickets y WhatsApp):
+ * cifra con miles «.» y decimales «,», y la moneda DESPUÉS: «12,50 USD»,
+ * «1.150,00 Bs». Separador sin salto (U+00A0) para que no se parta en dos líneas.
+ */
+const number = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Formatea un monto en centavos. O(1). */
+export const CURRENCY_SUFFIX: Record<CurrencyCode, string> = { USD: "USD", VES: "Bs" };
+
+/** Formatea un monto en centavos: 1250 → «12,50 USD». O(1). */
 export function formatCents(cents: number, currency: CurrencyCode): string {
-  return formatters[currency].format(cents / 100);
+  return `${number.format(cents / 100)}\u00a0${CURRENCY_SUFFIX[currency]}`;
 }
 
 export function centsIn(money: Money, currency: CurrencyCode): number | null {
@@ -37,7 +41,7 @@ export function formatPrimary(money: Money): string {
  * "" → null (sin precio). Texto inválido → NaN. O(n).
  */
 export function parseMoneyInput(raw: string): number | null {
-  const text = raw.replace(/\s|\$|bs\.?/gi, "");
+  const text = raw.replace(/\s|\$|usd|bs\.?(s\.?)?/gi, "");
   if (text === "") return null;
   if (!/^\d[\d.,]*$/.test(text)) return Number.NaN;
   const lastSep = Math.max(text.lastIndexOf("."), text.lastIndexOf(","));

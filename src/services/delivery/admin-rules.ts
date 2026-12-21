@@ -16,7 +16,7 @@ import {
   type LatLng,
   type ZoneArea,
 } from "@/lib/geo";
-import { parseMoneyInput } from "@/lib/money";
+import { formatCents, parseMoneyInput } from "@/lib/money";
 import { calculateDelivery, priceForZone, validateZoneTariff, type DeliveryCalculation } from "./pricing";
 import type { DeliverySurcharge, DeliveryZone, LocalTime, PricingMode, TariffConfig, ZoneIssue } from "./types";
 
@@ -256,7 +256,7 @@ export function zoneFromForm(id: string, row: ZoneRow): DeliveryZone {
 
 export type Change = { field: string; label: string; before: string; after: string };
 
-const cents = (v: number | null) => (v === null ? "—" : `$${(v / 100).toFixed(2)}`);
+const cents = (v: number | null) => (v === null ? "—" : formatCents(v, "USD"));
 const kmText = (v: number | null) => (v === null ? "—" : `${v} km`);
 
 /**

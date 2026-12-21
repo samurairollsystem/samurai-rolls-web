@@ -188,7 +188,7 @@ test("cambios que piden confirmación: tarifas, prioridad, estado, cobertura", (
   const changes = sensitiveZoneChanges(zone, next);
   assert.deepEqual(changes.map((c) => c.field).sort(), ["area", "is_active", "per_km_usd_cents", "priority"]);
   assert.deepEqual(changes.find((c) => c.field === "priority"), { field: "priority", label: "Prioridad", before: "0", after: "5" });
-  assert.deepEqual(changes.find((c) => c.field === "per_km_usd_cents").after, "$0.50");
+  assert.deepEqual(changes.find((c) => c.field === "per_km_usd_cents").after, "0,50\u00a0USD", "formato único: cifra y luego la moneda");
 });
 
 // ---------------------------------------------------------------------------
