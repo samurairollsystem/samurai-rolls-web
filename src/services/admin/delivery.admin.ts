@@ -5,7 +5,6 @@ import "server-only";
  * la base aplica RLS (solo admin ve todas las zonas y recargos; la
  * configuración la leen admin y caja). Nunca usa la clave secreta.
  */
-import { browserKeyStatus, readMapsBrowserKey, type BrowserKeyStatus } from "@/integrations/maps/browser-key";
 import { getRouteCallPolicy, readMapsServerKey } from "@/integrations/routes/call-policy";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { surchargeFromRow, zoneFromRow, type DeliverySurcharge, type DeliveryZone } from "@/services/delivery/types";
@@ -45,17 +44,6 @@ export type DeliveryAdminData = {
 export function getMapsKeyStatus(): MapsKeyStatus {
   const policy = getRouteCallPolicy();
   return { configured: readMapsServerKey() !== undefined, callsAllowed: policy.mode === "live", reason: policy.mode === "blocked" ? policy.reason : null };
-}
-
-/**
- * Mapa del panel: estado de la clave de navegador. La clave (pública) solo se
- * entrega si es utilizable y distinta de la del servidor.
- */
-export type MapsBrowserAccess = { status: BrowserKeyStatus; key: string | null };
-export function getMapsBrowserAccess(): MapsBrowserAccess {
-  const key = readMapsBrowserKey();
-  const status = browserKeyStatus(key, readMapsServerKey());
-  return { status, key: status.state === "ready" ? key! : null };
 }
 
 /** null si la base no responde o la migración del motor no está aplicada. */

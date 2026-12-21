@@ -169,7 +169,7 @@ WHATSAPP_TEST_RECIPIENTS=584140000000,584121111111
 
 Solo se envía a esos números (con código de país; se ignoran espacios, `+` y guiones). A cualquier otro cliente, el envío se bloquea y queda registrado como fallido, sin guardar el número en los logs. Sin la lista, aunque pongas el `1`, sigue bloqueado. Si no hay envío automático, el panel ofrece el botón manual de WhatsApp como siempre.
 
-### Google Routes (motor de delivery) fuera de producción
+### Google Routes (opcional y de pago) fuera de producción
 Bloqueado por defecto, aunque `MAPS_SERVER_KEY` exista: cada consulta gasta cuota de Google. Para probarlo a propósito (en `.env.local` o en Preview → `staging`):
 
 ```
@@ -179,15 +179,8 @@ MAPS_ALLOW_NON_PRODUCTION=1
 
 Sin la clave, o bloqueado, las zonas por distancia quedan en «Costo por confirmar». En producción se usa la clave si está definida. Además, `delivery_config.engine_enabled` debe estar en `true` para que el servicio cotice, y `daily_route_cap` limita las consultas por día (hora de Caracas).
 
-### Mapa del panel de Entregas (Google Maps)
-El editor gráfico de zonas usa una clave **de navegador**, distinta de la del servidor:
-
-| Variable | Dónde se usa | Restricciones en Google Cloud |
-| --- | --- | --- |
-| `NEXT_PUBLIC_MAPS_BROWSER_KEY` | Navegador (mapa del panel) | HTTP referrer: dominios del panel (producción, pruebas y `localhost` si la usas en tu PC). API: solo Maps JavaScript API |
-| `MAPS_SERVER_KEY` | Solo servidor (Routes API) | API: solo Routes API. Nunca con prefijo `NEXT_PUBLIC_` |
-
-Si la clave del navegador falta, no tiene formato de clave de Google o es igual a la del servidor, el panel muestra un aviso y sigue funcionando con el editor GeoJSON. Cada vez que se abre el mapa cuenta como una carga de Maps JavaScript API (Dynamic Maps).
+### Mapa del panel de Entregas
+El editor de zonas usa software libre y sin costo: MapLibre GL JS, los mapas de OpenStreetMap servidos por OpenFreeMap y Terra Draw. No necesita claves ni facturación. Solo requiere que el navegador tenga WebGL y conexión a `tiles.openfreemap.org`; si no carga, la cobertura se sigue editando con GeoJSON.
 
 ### Archivos involucrados
 - `src/config/environment.ts`: detección del entorno (normal y estricta).
@@ -195,7 +188,6 @@ Si la clave del navegador falta, no tiene formato de clave de Google o es igual 
 - `src/integrations/whatsapp/send-policy.ts`: qué se puede enviar en cada entorno.
 - `src/integrations/whatsapp/cloud-api.ts`: aplica la política antes de cada envío.
 - `src/integrations/routes/call-policy.ts`: cuándo se puede consultar Google Routes y lectura de `MAPS_SERVER_KEY`.
-- `src/integrations/maps/browser-key.ts`: estado de `NEXT_PUBLIC_MAPS_BROWSER_KEY` (sin exponer la del servidor).
 - `src/components/layout/environment-banner.tsx`: la franja, en el layout raíz (tienda y panel).
 - `src/app/layout.tsx` y `src/app/admin/layout.tsx`: prefijo del título y `noindex`.
 - `.github/workflows/ci.yml` (llega en `docs/ci/ci.yml`; ver paso 0): verificación automática (lint, tipos, pruebas unitarias, pruebas de BD y build).

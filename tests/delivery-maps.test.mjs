@@ -1,11 +1,10 @@
 // Editor gráfico (Google Maps + Terra Draw): conversión GeoJSON, clave del
 // navegador y barreras de seguridad. Sin navegador, sin red y sin claves reales.
-import { test, beforeEach } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { areaToPolygons, polygonsToArea } from "@/services/delivery/area-features";
-import { browserKeyStatus, readMapsBrowserKey } from "@/integrations/maps/browser-key";
 import { parseAreaText, parseZoneForm } from "@/services/delivery/admin-rules";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -16,8 +15,6 @@ const ring = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d], [a, b]];
 let n = 0;
 const ids = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
 
-// Texto con la forma de una clave de Google, inventado para la prueba (no es una clave).
-const FORMAT_ONLY = "AIza" + "x".repeat(35);
 
 test("área → polígonos de Terra Draw y de vuelta, sin pérdidas", () => {
   const poly = { type: "Polygon", coordinates: [ring(-66.86, 10.485, -66.843, 10.5)] };
@@ -59,57 +56,34 @@ test("el servidor no acepta un polígono inválido aunque venga del mapa", () =>
 });
 
 // ---------------------------------------------------------------------------
-// Clave del navegador
-// ---------------------------------------------------------------------------
-
-beforeEach(() => {
-  delete process.env.NEXT_PUBLIC_MAPS_BROWSER_KEY;
-  delete process.env.MAPS_SERVER_KEY;
-});
-
-test("clave del navegador: ausente, igual a la del servidor, con formato inválido o utilizable", () => {
-  assert.deepEqual(browserKeyStatus(undefined, undefined), { state: "missing" });
-  assert.deepEqual(browserKeyStatus(FORMAT_ONLY, FORMAT_ONLY), { state: "same_as_server" });
-  assert.deepEqual(browserKeyStatus("mi-clave", undefined), { state: "malformed" });
-  assert.deepEqual(browserKeyStatus(FORMAT_ONLY, undefined), { state: "ready" });
-  assert.deepEqual(browserKeyStatus(FORMAT_ONLY, "AIza" + "y".repeat(35)), { state: "ready" });
-  process.env.NEXT_PUBLIC_MAPS_BROWSER_KEY = `  "${FORMAT_ONLY}" `;
-  assert.equal(readMapsBrowserKey(), FORMAT_ONLY);
-});
-
-test("la clave del navegador solo se entrega si es utilizable y distinta de la del servidor", () => {
-  const s = src("src/services/admin/delivery.admin.ts");
-  assert.match(s, /key: status\.state === "ready" \? key! : null/);
-});
-
-// ---------------------------------------------------------------------------
 // Barreras en el código
 // ---------------------------------------------------------------------------
 
-test("editor: Terra Draw sobre Maps JavaScript API, sin la Drawing Library retirada", () => {
-  const editor = code("src/components/admin/delivery/google-zone-editor.tsx");
-  assert.ok(!/DrawingManager|google\.maps\.drawing|libraries:\s*\[[^\]]*drawing/.test(editor), "no usa DrawingManager");
+test("editor: software libre sin costo (MapLibre + OpenFreeMap + Terra Draw), sin Google Maps", () => {
+  const editor = code("src/components/admin/delivery/zone-map-editor.tsx");
+  assert.match(editor, /from "maplibre-gl"/);
   assert.match(editor, /from "terra-draw"/);
-  assert.match(editor, /from "terra-draw-google-maps-adapter"/);
+  assert.match(editor, /from "terra-draw-maplibre-gl-adapter"/);
+  assert.match(editor, /https:\/\/tiles\.openfreemap\.org\/styles\//, "mapas de OpenFreeMap: sin clave ni costo");
   assert.match(editor, /TerraDrawPolygonMode/);
   assert.match(editor, /TerraDrawSelectMode/);
-  assert.match(editor, /midpoints: true,\s*draggable: true,\s*deletable: true/);
+  assert.match(editor, /midpoints: true, draggable: true, deletable: true/);
   assert.match(editor, /ValidateNotSelfIntersecting/);
-  assert.match(editor, /isolatedData: true/, "las demás zonas van en otra capa, no editable");
+  assert.ok(!/attributionControl:\s*false/.test(editor), "el crédito de OpenStreetMap es obligatorio");
   // No guarda nada por su cuenta: solo entrega GeoJSON al formulario
   assert.ok(!/app\/admin\/entregas\/actions|createSupabase|fetch\(/.test(editor));
   // Borrar la geometría pide confirmación
   assert.match(editor, /<ConfirmDialog[\s\S]*Eliminar geometría/);
 });
 
-test("claves: el mapa usa solo la del navegador; la del servidor nunca llega al cliente", () => {
-  for (const f of ["src/components/admin/delivery/google-zone-editor.tsx", "src/components/admin/delivery/maps-panel.tsx", "src/components/admin/delivery/zone-editor.tsx"]) {
-    const s = code(f).replace(/"[^"\n]*"/g, '""');
-    assert.ok(!s.includes("MAPS_SERVER_KEY"), `${f} usa la clave del servidor`);
-    assert.ok(!s.includes("readMapsServerKey"), f);
+test("ninguna dependencia ni clave de Google Maps en el panel", () => {
+  const pkg = JSON.parse(src("package.json"));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  for (const d of ["@googlemaps/js-api-loader", "terra-draw-google-maps-adapter", "@types/google.maps"]) assert.ok(!(d in deps), d);
+  assert.ok("maplibre-gl" in deps && "terra-draw-maplibre-gl-adapter" in deps);
+  for (const f of ["src/components/admin/delivery/zone-map-editor.tsx", "src/components/admin/delivery/maps-panel.tsx", "src/components/admin/delivery/zone-editor.tsx", "src/app/admin/entregas/cobertura/page.tsx"]) {
+    const s = code(f);
+    assert.ok(!/google\.maps|@googlemaps|MAPS_BROWSER_KEY|MAPS_SERVER_KEY|apiKey/.test(s), f);
   }
-  const panel = src("src/components/admin/delivery/maps-panel.tsx");
-  assert.match(panel, /ssr: false/, "Google Maps solo se carga en el navegador");
-  assert.ok(!src("src/integrations/maps/browser-key.ts").includes("server-only"));
-  assert.ok(!/NEXT_PUBLIC_MAPS_SERVER|NEXT_PUBLIC_[A-Z_]*ROUTES/.test(src("src/integrations/routes/call-policy.ts")));
+  assert.match(src("src/components/admin/delivery/maps-panel.tsx"), /ssr: false/, "el mapa solo se carga en el navegador");
 });

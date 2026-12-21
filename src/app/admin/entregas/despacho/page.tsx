@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { OriginForm, ProviderSettingsForm } from "@/components/admin/delivery/config-forms";
 import { coord, Facts, NotReady, Panel } from "@/components/admin/delivery/delivery-ui";
 import { ZoneMap } from "@/components/admin/delivery/zone-map";
 import { Badge } from "@/components/ui/badge";
 import { requireStaff } from "@/lib/auth";
-import { getDeliveryAdminData, getMapsBrowserAccess } from "@/services/admin/delivery.admin";
+import { getDeliveryAdminData } from "@/services/admin/delivery.admin";
 import { DeliveryHeader, PAGE } from "../delivery-header";
 
 export const metadata: Metadata = { title: "Despacho y proveedor" };
@@ -18,13 +17,7 @@ export default async function DeliveryDispatchPage() {
   );
   if (!data) return <div className={PAGE}>{header}<NotReady /></div>;
   const { config, keyStatus, zones } = data;
-  const browser = getMapsBrowserAccess().status.state;
-  const BROWSER: Record<typeof browser, ReactNode> = {
-    ready: <Badge tone="success">Configurada</Badge>,
-    missing: <Badge tone="warning">No configurada</Badge>,
-    same_as_server: <Badge tone="danger">Igual a la del servidor</Badge>,
-    malformed: <Badge tone="danger">Formato no válido</Badge>,
-  };
+
 
   return (
     <div className={PAGE}>
@@ -52,7 +45,7 @@ export default async function DeliveryDispatchPage() {
                   label: "Clave del servidor (MAPS_SERVER_KEY)",
                   value: keyStatus.configured ? <Badge tone="success">Configurada</Badge> : <Badge tone="warning">No configurada</Badge>,
                 },
-                { label: "Clave del mapa del panel (NEXT_PUBLIC_MAPS_BROWSER_KEY)", value: BROWSER[browser] },
+                { label: "Mapa del panel", value: "OpenStreetMap vía OpenFreeMap (libre, sin clave ni costo)" },
                 {
                   label: "Consultas reales en este entorno",
                   value: keyStatus.callsAllowed ? <Badge tone="gold">Permitidas</Badge> : <Badge>Bloqueadas</Badge>,
@@ -63,7 +56,7 @@ export default async function DeliveryDispatchPage() {
             />
             {keyStatus.reason && <p className="text-xs text-fg-subtle">Bloqueo: {keyStatus.reason}.</p>}
             <p className="text-xs text-fg-subtle">
-              El valor de MAPS_SERVER_KEY nunca se muestra ni sale del servidor. La clave del mapa es otra, pública y restringida por dominio. Mapbox figura solo como alternativa futura: no está implementado.
+              El valor de MAPS_SERVER_KEY nunca se muestra ni sale del servidor. El mapa del panel no usa claves. Mapbox figura solo como alternativa futura: no está implementado.
             </p>
           </Panel>
           <Panel title="Configuración del proveedor" description="Validez de las cotizaciones, contingencia y límite de consumo.">

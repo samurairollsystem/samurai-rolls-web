@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { LatLng } from "@/lib/geo";
 import { centsToInput } from "@/lib/money";
-import type { AdminDeliveryZone, MapsBrowserAccess, ZoneReferences } from "@/services/admin/delivery.admin";
+import type { AdminDeliveryZone, ZoneReferences } from "@/services/admin/delivery.admin";
 import type { ZoneArea } from "@/lib/geo";
 import {
   findOverlaps,
@@ -22,8 +22,7 @@ import {
 import type { PricingMode, TariffConfig } from "@/services/delivery/types";
 import { SaveResult, useConfirmedForm } from "./confirm-submit";
 import { usd } from "./delivery-ui";
-import { ZoneMap } from "./zone-map";
-import { GoogleZoneEditor, MapsUnavailable } from "./maps-panel";
+import { ZoneMapEditor } from "./maps-panel";
 
 const SAMPLE_KM = [1, 3, 5, 8, 12] as const;
 const DRAFT_ID = "draft";
@@ -38,15 +37,12 @@ export function ZoneEditor({
   config,
   origin,
   references,
-  maps,
 }: {
   zone?: AdminDeliveryZone;
   others: AdminDeliveryZone[];
   config: TariffConfig;
   origin: LatLng | null;
   references?: ZoneReferences | null;
-  /** Clave de navegador de Google Maps (pública) y su estado */
-  maps: MapsBrowserAccess;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<PricingMode>(zone?.pricingMode ?? "distance");
@@ -94,7 +90,6 @@ export function ZoneEditor({
 
   // Vista en vivo del polígono y de sus superposiciones
   const area = useMemo(() => parseAreaText(areaText), [areaText]);
-  const draftActive = values.isActive === "on";
   const draftPriority = Number(values.priority ?? zone?.priority ?? 0);
   const overlaps = useMemo(() => {
     if (!area.ok || !area.value) return [];
@@ -178,9 +173,14 @@ export function ZoneEditor({
               <>
                 <p className="text-sm text-fg-muted">
                   {mode === "fixed"
-                    ? "La zona cobra siempre la misma tarifa. Es la que usa hoy el checkout."
+                    ? "La zona cobra siempre la misma tarifa. Es la que usa hoy el checkout. Para cobrar según la lejanía sin costo: dibuja zonas fijas anidadas (por ejemplo, hasta 3 km, de 3 a 6 km…) y da mayor prioridad a la interior."
                     : "Tarifa fija que sigue usando el checkout actual mientras el motor esté apagado."}
                 </p>
+                {mode === "distance" && (
+                  <p className="rounded-card bg-warning-soft p-3 text-sm text-warning">
+                    Esta modalidad necesita un proveedor de rutas (hoy Google Routes, de pago y opcional). Sin él, el envío queda «costo por confirmar». La alternativa sin costo son las zonas fijas anidadas.
+                  </p>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField label="Tarifa fija en USD" name="feeUsd" inputMode="decimal" defaultValue={money(zone?.feeUsdCents)} error={e.feeUsd} hint="Vacío = por confirmar." />
                   <TextField label="Tarifa fija en Bs." name="feeVes" inputMode="decimal" defaultValue={money(zone?.feeVesCents)} error={e.feeVes} hint="Vacío = por confirmar." />
@@ -231,39 +231,18 @@ export function ZoneEditor({
         <fieldset className="flex min-w-0 flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6 xl:p-5">
           <legend className="sr-only">Cobertura</legend>
           <h2 className="display text-3xl xl:text-2xl">Cobertura</h2>
-          {maps.key ? (
-            <GoogleZoneEditor
-              apiKey={maps.key}
-              value={mapArea}
-              initial={savedArea}
-              onChange={(next) => {
-                setMapArea(next);
-                setAreaText(pretty(next));
-              }}
-              others={mapOthers}
-              origin={origin}
-              mode={mode}
-              name={values.name || zone?.name || "Esta zona"}
-            />
-          ) : (
-            <>
-          <MapsUnavailable status={maps.status} />
-          <ZoneMap
-            zones={[
-              ...others.map((z) => ({
-                id: z.id,
-                name: z.name,
-                mode: z.pricingMode,
-                area: z.area,
-                active: z.isActive,
-                emphasis: overlaps.some((o) => o.id === z.id && o.priority === draftPriority) ? ("overlap" as const) : undefined,
-              })),
-              ...(area.ok && area.value ? [{ id: DRAFT_ID, name: values.name || zone?.name || "Esta zona", mode, area: area.value, active: draftActive, emphasis: "draft" as const }] : []),
-            ]}
+          <ZoneMapEditor
+            value={mapArea}
+            initial={savedArea}
+            onChange={(next) => {
+              setMapArea(next);
+              setAreaText(pretty(next));
+            }}
+            others={mapOthers}
             origin={origin}
+            mode={mode}
+            name={values.name || zone?.name || "Esta zona"}
           />
-            </>
-          )}
           {overlaps.length > 0 && (
             <ul className="flex flex-col gap-1 text-sm">
               {overlaps.map((o) => (
@@ -286,7 +265,7 @@ export function ZoneEditor({
                 {mode === "fixed" && " Opcional en zonas fijas (sin polígono, el motor no la usa para ubicar direcciones)."}
               </>
             }
-            rows={maps.key ? 6 : 10}
+            rows={6}
             spellCheck={false}
             className="font-normal [&_textarea]:font-mono [&_textarea]:text-xs"
           />

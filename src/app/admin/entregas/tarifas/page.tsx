@@ -32,7 +32,7 @@ export default async function DeliveryTariffsPage() {
                 Luego mínimo y máximo de la zona; después redondeo <em>hacia arriba</em> al paso global, sin pasar del máximo. El importe por distancia se redondea al centavo. Si la distancia supera el límite (el menor entre zona y global), queda fuera de cobertura.
               </span>
             </li>
-            <li><strong>Distancia:</strong> por carretera, en metros, desde el punto de despacho (Google Routes). Nunca en línea recta.</li>
+            <li><strong>Distancia:</strong> por carretera, en metros, desde el punto de despacho, calculada por un proveedor de rutas (hoy Google Routes, de pago y opcional). Nunca en línea recta. Sin proveedor, las zonas por distancia quedan «por confirmar»: para cobrar por lejanía sin costo, usa zonas fijas anidadas con prioridades.</li>
             <li><strong>Unidades:</strong> importes en centavos enteros de USD; en Bs. se convierten con la tasa BCV vigente al crear el pedido. Distancias en metros (se muestran en km).</li>
           </ol>
         </Panel>

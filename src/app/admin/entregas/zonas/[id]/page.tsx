@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { NotReady } from "@/components/admin/delivery/delivery-ui";
 import { ZoneEditor } from "@/components/admin/delivery/zone-editor";
 import { requireStaff } from "@/lib/auth";
-import { countZoneReferences, getDeliveryAdminData, getMapsBrowserAccess } from "@/services/admin/delivery.admin";
+import { countZoneReferences, getDeliveryAdminData } from "@/services/admin/delivery.admin";
 import { DeliveryHeader, PAGE } from "../../delivery-header";
 
 export const metadata: Metadata = { title: "Editar zona de entrega" };
@@ -34,7 +34,6 @@ export default async function EditDeliveryZonePage({ params }: PageProps<"/admin
         config={{ maxDistanceKm: data.config.maxDistanceKm, roundingStepUsdCents: data.config.roundingStepUsdCents, tariffVersion: data.config.tariffVersion }}
         origin={{ lat: data.config.originLat, lng: data.config.originLng }}
         references={references}
-        maps={getMapsBrowserAccess()}
       />
     </div>
   );

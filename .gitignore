@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# copia del worker de MapLibre (la genera npm install: scripts/copy-maplibre-worker.mjs)
+/public/vendor/

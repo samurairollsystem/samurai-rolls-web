@@ -152,7 +152,7 @@ export function ProviderSettingsForm({ config }: { config: AdminDeliveryConfig }
           defaultValue="google"
           error={e.provider}
           options={[{ value: "google", label: "Google Routes API" }]}
-          hint="Compute Routes Essentials. Mapbox: alternativa futura, todavía no implementada."
+          hint="Solo para zonas por distancia. Google es de pago y opcional; sin clave, esas zonas quedan «por confirmar». Prevista: OSRM libre en servidor propio."
         />
         <SelectField
           label="Si el proveedor no responde"
