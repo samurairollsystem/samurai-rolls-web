@@ -504,7 +504,8 @@ export function AdminSectionTitle({ roles }: { roles: StaffRole[] }) {
 // --- Teléfono ---------------------------------------------------------------
 
 /**
- * Teléfono: barra superior con la sección actual y botón hamburguesa que
+ * Teléfono: botón «Menú» de la barra superior (la sección actual se anuncia
+ * a lectores de pantalla; el título de la página ya la muestra) que
  * abre el menú superpuesto (mismos accesos y categorías). Se cierra al
  * elegir una sección, con Escape o al pulsar fuera; el fondo no se desplaza.
  */
@@ -537,11 +538,7 @@ export function AdminMobileNav({
   const { label } = activeAdminSection(pathname, roles);
 
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2">
-      <p className="min-w-0 truncate text-sm font-bold">
-        <span className="sr-only">Sección actual: </span>
-        {label}
-      </p>
+    <div className="shrink-0">
       <button
         type="button"
         onClick={() => {
@@ -554,6 +551,7 @@ export function AdminMobileNav({
       >
         <Menu className="size-5" aria-hidden />
         Menú
+        <span className="sr-only">. Sección actual: {label}</span>
       </button>
       {open &&
         createPortal(
@@ -562,7 +560,7 @@ export function AdminMobileNav({
               type="button"
               tabIndex={-1}
               aria-label="Cerrar menú"
-              className="absolute inset-0 animate-[fade-in_200ms_ease-out] bg-black/70"
+              className="absolute inset-0 animate-[fade-in_200ms_ease-out] bg-black/80 backdrop-blur-sm"
               onClick={() => setOpen(false)}
             />
             <div

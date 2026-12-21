@@ -7,8 +7,19 @@ import { cn } from "@/lib/cn";
 import { isActivePath } from "@/lib/paths";
 import type { StaffRole } from "@/types/auth";
 
-/** Pestañas de un módulo agrupado (Productos, Pedidos, Biblioteca, Entregas). */
-export function SectionTabs({ section, roles }: { section: keyof typeof adminSections; roles: StaffRole[] }) {
+/**
+ * Pestañas de un módulo agrupado (Productos, Pedidos, Biblioteca, Entregas).
+ * `counts` (opcional) muestra un contador junto a la pestaña, por su href.
+ */
+export function SectionTabs({
+  section,
+  roles,
+  counts,
+}: {
+  section: keyof typeof adminSections;
+  roles: StaffRole[];
+  counts?: Record<string, number>;
+}) {
   const pathname = usePathname();
   const tabs: AdminTab[] = adminSections[section].filter((t) => t.roles.some((r) => roles.includes(r as StaffRole)));
   if (tabs.length < 2) return null;
@@ -27,6 +38,16 @@ export function SectionTabs({ section, roles }: { section: keyof typeof adminSec
             )}
           >
             {t.label}
+            {counts?.[t.href] !== undefined && (
+              <span
+                className={cn(
+                  "ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs tabular-nums",
+                  counts[t.href] > 0 ? "bg-gold text-on-gold" : "bg-surface-2 text-fg-muted",
+                )}
+              >
+                {counts[t.href]}
+              </span>
+            )}
           </Link>
         );
       })}

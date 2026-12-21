@@ -70,7 +70,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/pedidos" label="Pedidos" />
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="display text-6xl xl:text-5xl">{order.orderNumber}</h1>
+          <h1 className="display page-title xl:text-5xl">{order.orderNumber}</h1>
           <Badge tone={order.status === "cancelled" ? "danger" : order.status === "pending_payment" ? "warning" : "gold"}>{ORDER_STATUS_LABELS[order.status]}</Badge>
         </div>
         {order.status !== "pending_payment" && order.status !== "cancelled" && (
@@ -160,7 +160,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/admin/pedi
       )}
 
       {canCash && order.status !== "cancelled" && messageRows.length > 0 && (
-        <CustomerMessages orderId={order.id} rows={messageRows} apiEnabled={isWhatsAppApiEnabled()} className="xl:col-start-1 xl:mb-6" />
+        <CustomerMessages orderId={order.id} orderNumber={order.orderNumber} customerName={order.customerName} rows={messageRows} apiEnabled={isWhatsAppApiEnabled()} className="xl:col-start-1 xl:mb-6" />
       )}
 
       <div className="grid gap-6 md:grid-cols-2 xl:col-start-2 xl:row-span-6 xl:row-start-1 xl:grid-cols-1 xl:self-start">

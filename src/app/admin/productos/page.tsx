@@ -28,7 +28,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
       </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl xl:text-5xl">Productos</h1>
+          <h1 className="display page-title xl:text-5xl">Productos</h1>
           <p className="max-w-[60ch] text-fg-muted">Platos del menú con sus precios, fotos y disponibilidad.</p>
         </div>
         {categories.length > 0 && <ButtonLink href={filter ? `/admin/productos/nuevo?categoria=${filter}` : "/admin/productos/nuevo"}>Nuevo producto</ButtonLink>}

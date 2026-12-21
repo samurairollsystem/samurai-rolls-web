@@ -113,7 +113,8 @@ export function StoreHeader({ settings, categories }: Props) {
           <button
             type="button"
             onClick={openCart}
-            className="inline-flex h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover sm:px-4"
+            // En teléfonos el carrito está en la barra inferior (con su contador): aquí solo desde 768 px
+            className="hidden h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-bold text-on-primary transition-colors hover:bg-primary-hover sm:px-4 md:inline-flex"
           >
             <ShoppingBag className="size-5" aria-hidden />
             <span className="sr-only sm:not-sr-only">Carrito</span>

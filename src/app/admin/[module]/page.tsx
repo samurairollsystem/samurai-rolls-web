@@ -24,7 +24,7 @@ export default async function AdminModulePage({ params }: PageProps<"/admin/[mod
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="display text-6xl xl:text-5xl">{mod.label}</h1>
+      <h1 className="display page-title xl:text-5xl">{mod.label}</h1>
       <PendingFeature title={`Llega en la etapa ${mod.stage}`} action={<ButtonLink href="/admin" variant="secondary">Volver al dashboard</ButtonLink>}>
         <p>{mod.description}</p>
         <p className="mt-3">

@@ -9,7 +9,7 @@ import type { Category } from "@/types/catalog";
  */
 export function CategoryCircles({ categories }: { categories: Category[] }) {
   return (
-    <nav aria-label="Categorías del menú" className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+    <nav aria-label="Categorías del menú" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
       <ul className="flex w-max snap-x snap-mandatory gap-4 p-1.5 pb-3 sm:w-full sm:flex-wrap sm:justify-center sm:gap-x-8 sm:gap-y-6">
         {categories.map((c) => (
           <li key={c.id} className="snap-start">

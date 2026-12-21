@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Printer } from "lucide-react";
+import { Printer, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { PaperWidthSwitch, PrintOffsetControl, PrintPortal, printAfterPaint, usePaperWidth, usePrintOffset } from "@/components/admin/print/print-portal";
 import { Ticket, type TicketPayload } from "@/components/admin/print/ticket";
 import { Badge } from "@/components/ui/badge";
@@ -130,9 +131,9 @@ export function PrintStation({ businessName }: { businessName: string }) {
     <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:items-start">
       <section className="flex flex-col gap-4 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className={auto ? "size-3 rounded-full bg-success" : "size-3 rounded-full bg-fg-subtle"} aria-hidden />
-            <div className="flex flex-col">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={cn("size-2.5 shrink-0 rounded-full", auto ? "bg-success" : "bg-fg-subtle")} aria-hidden />
+            <div className="flex min-w-0 flex-col">
               <span className="font-bold">{auto ? "Estación activa" : "Estación detenida"}</span>
               <span className="text-sm text-fg-muted" aria-live="polite">
                 {auto ? status : "Actívala para imprimir las comandas automáticamente."}
@@ -147,8 +148,8 @@ export function PrintStation({ businessName }: { businessName: string }) {
                 Detener
               </Button>
             ) : (
-              <Button onClick={() => toggle(true)}>
-                <Printer className="size-4" aria-hidden /> Activar impresión automática
+              <Button className="w-full whitespace-nowrap sm:w-auto" onClick={() => toggle(true)}>
+                <Printer className="size-4 shrink-0" aria-hidden /> Activar estación
               </Button>
             )}
           </div>
@@ -193,8 +194,8 @@ export function PrintStation({ businessName }: { businessName: string }) {
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="display text-3xl">Últimas impresiones</h2>
-          <Button variant="ghost" size="sm" onClick={() => void refreshRecent()}>
-            Actualizar
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={() => void refreshRecent()}>
+            <RefreshCw className="size-4" aria-hidden /> Actualizar
           </Button>
         </div>
         {recent.length === 0 ? (
@@ -202,20 +203,21 @@ export function PrintStation({ businessName }: { businessName: string }) {
         ) : (
           <ul className="flex flex-col divide-y divide-line rounded-panel bg-surface ring-1 ring-line">
             {recent.map((j) => (
-              <li key={j.id} className="flex flex-wrap items-center gap-3 p-4">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-bold">
-                    {TYPE_LABEL[j.type]} · {j.orderNumber}
-                    {j.isReprint && " (reimpresión)"}
-                  </span>
-                  <span className="text-sm text-fg-subtle">
-                    {time.format(new Date(j.createdAt))}
-                    {j.lastError && ` · ${j.lastError}`}
-                  </span>
+              // Dos niveles: tipo y pedido + estado / hora + reimprimir
+              <li key={j.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-4">
+                <span className="min-w-0 font-bold">
+                  {TYPE_LABEL[j.type]} · <span className="whitespace-nowrap">{j.orderNumber}</span>
+                  {j.isReprint && <span className="font-normal text-fg-muted"> (reimpresión)</span>}
                 </span>
-                <Badge tone={STATUS[j.status].tone}>{STATUS[j.status].label}</Badge>
+                <span className="justify-self-end">
+                  <Badge tone={STATUS[j.status].tone}>{STATUS[j.status].label}</Badge>
+                </span>
+                <span className="min-w-0 text-sm text-fg-subtle">
+                  {time.format(new Date(j.createdAt))}
+                  {j.lastError && ` · ${j.lastError}`}
+                </span>
                 {(j.status === "completed" || j.status === "failed") && (
-                  <Button size="sm" variant="secondary" onClick={() => void print({ ...j.payload, reprint: j.status === "completed" || j.payload.reprint })}>
+                  <Button size="sm" variant="secondary" className="justify-self-end" onClick={() => void print({ ...j.payload, reprint: j.status === "completed" || j.payload.reprint })}>
                     {j.status === "completed" ? "Reimprimir" : "Imprimir aquí"}
                   </Button>
                 )}

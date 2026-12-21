@@ -30,7 +30,7 @@ export default async function AdminDashboardPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-8 xl:max-w-7xl xl:gap-6">
       <AutoRefresh seconds={60} />
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl xl:text-5xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
+        <h1 className="display page-title xl:text-5xl">Hola{staff.fullName ? `, ${staff.fullName.split(" ")[0]}` : ""}</h1>
         <p className="text-fg-muted">{staff.roles.map((r) => ROLE_LABELS[r]).join(", ")} · Datos actualizados cada minuto.</p>
       </header>
 
@@ -60,19 +60,19 @@ export default async function AdminDashboardPage() {
             <h2 id="ahora" className="display text-3xl">Ahora</h2>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {canSell && (
-                <StatTile label="Dicen que pagaron" hint="Pagos por verificar" href="/admin/pagos" tone={stats.live.reportedPaid > 0 ? "alert" : undefined}>
+                <StatTile label="Por verificar" hint="Pagos reportados" href="/admin/pagos" dot="gold" tone={stats.live.reportedPaid > 0 ? "alert" : undefined}>
                   <BigCount value={stats.live.reportedPaid} />
                 </StatTile>
               )}
               {canSell && (
-                <StatTile label="Esperando pago" href="/admin/pedidos?vista=pago">
+                <StatTile label="Esperando pago" hint="Aún sin pagar" href="/admin/pedidos?vista=pago" dot="warning">
                   <BigCount value={stats.live.awaitingPayment} />
                 </StatTile>
               )}
-              <StatTile label="En cocina" href="/admin/pedidos?vista=cocina">
+              <StatTile label="En cocina" hint="Preparándose" href="/admin/pedidos?vista=cocina" dot="primary">
                 <BigCount value={stats.live.inKitchen} />
               </StatTile>
-              <StatTile label="Listos o en camino" href="/admin/pedidos?vista=cocina">
+              <StatTile label="Listos o en camino" hint="Por retirar o entregar" href="/admin/pedidos?vista=cocina" dot="success">
                 <BigCount value={stats.live.onTheWay} />
               </StatTile>
             </div>
@@ -83,7 +83,7 @@ export default async function AdminDashboardPage() {
               <section aria-labelledby="hoy" className="flex flex-col gap-3">
                 <h2 id="hoy" className="display text-3xl">Hoy</h2>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <StatTile label="Ventas de hoy" hint="Pagos aprobados">
+                  <StatTile label="Ventas de hoy" hint="Pagos aprobados" className="col-span-2 sm:col-span-1">
                     <MoneyLines value={stats.today.revenue} />
                   </StatTile>
                   <StatTile label="Pedidos vendidos">
@@ -92,7 +92,7 @@ export default async function AdminDashboardPage() {
                   <StatTile label="Pedidos recibidos" hint="Incluye los que esperan pago">
                     <BigCount value={stats.today.orders} />
                   </StatTile>
-                  <StatTile label="Ticket promedio">
+                  <StatTile label="Ticket promedio" className="col-span-2 sm:col-span-1">
                     <MoneyLines value={stats.today.avgTicket} size="md" />
                   </StatTile>
                 </div>
@@ -101,7 +101,7 @@ export default async function AdminDashboardPage() {
               <section aria-labelledby="mes" className="flex flex-col gap-3">
                 <h2 id="mes" className="display text-3xl">Últimos 30 días</h2>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <StatTile label="Ventas" hint="USD y Bs. por separado">
+                  <StatTile label="Ventas" hint="USD y Bs. por separado" className="col-span-2 sm:col-span-1">
                     <MoneyLines value={stats.month.revenue} />
                   </StatTile>
                   <StatTile label="Pedidos vendidos" hint={`${stats.month.cancelled} cancelados de ${stats.month.orders} recibidos`}>
@@ -110,7 +110,7 @@ export default async function AdminDashboardPage() {
                   <StatTile label="Clientes distintos" hint="Por número de teléfono">
                     <BigCount value={stats.month.customers} />
                   </StatTile>
-                  <StatTile label="Ticket promedio">
+                  <StatTile label="Ticket promedio" className="col-span-2 sm:col-span-1">
                     <MoneyLines value={stats.month.avgTicket} size="md" />
                   </StatTile>
                 </div>

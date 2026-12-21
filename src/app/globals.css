@@ -32,6 +32,15 @@
 }
 
 @layer components {
+  /*
+   * Título de página del panel: crece con la pantalla (36 px en 320 px,
+   * 60 px como tope) y, si una palabra no cabe, se parte en vez de salirse.
+   */
+  .page-title {
+    font-size: clamp(2.25rem, 10vw, 3.75rem);
+    overflow-wrap: anywhere;
+  }
+
   /* Titular de marca: condensado, en mayúsculas, interlineado apretado */
   .display {
     font-family: var(--font-display);

@@ -12,7 +12,7 @@ export function CategoryRail({ categories, activeSlug }: { categories: Category[
   return (
     <nav
       aria-label="Categorías"
-      className="sticky top-16 z-20 -mx-5 border-b border-line bg-bg/90 px-5 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      className="sticky top-16 z-20 -mx-4 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
     >
       <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
         {items.map((c) => {

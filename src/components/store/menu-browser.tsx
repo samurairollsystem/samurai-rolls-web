@@ -51,7 +51,7 @@ export function MenuBrowser({ categories, products }: { categories: Category[]; 
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Busca un roll o un ingrediente: salmón, tempura…"
+            placeholder="Buscar roll o ingrediente…"
             className="field h-12 pl-10 pr-10"
           />
           {query && (

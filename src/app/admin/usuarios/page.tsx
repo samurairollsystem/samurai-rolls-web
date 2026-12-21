@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AutoSubmitSelect } from "@/components/admin/form/auto-submit-select";
 import { Suspense } from "react";
 import { Search } from "lucide-react";
 import { RememberListUrl } from "@/components/admin/back-link";
@@ -42,7 +43,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/usua
         <RememberListUrl />
       </Suspense>
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl xl:text-5xl">Usuarios</h1>
+        <h1 className="display page-title xl:text-5xl">Usuarios</h1>
         <p className="max-w-[64ch] text-fg-muted">
           Crea las cuentas del personal y elige su rol: cada persona solo ve las funciones de su rol. Desactivar una cuenta le quita el acceso sin borrar su historial.
         </p>
@@ -59,7 +60,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/usua
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Rol
-          <select name="rol" defaultValue={query.rol} className="field font-normal">
+          <AutoSubmitSelect name="rol" defaultValue={query.rol} className="field font-normal">
             <option value="">Todos</option>
             {STAFF_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -67,19 +68,19 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/usua
               </option>
             ))}
             <option value="sin-rol">Sin rol</option>
-          </select>
+          </AutoSubmitSelect>
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Estado
-          <select name="estado" defaultValue={query.estado} className="field font-normal">
+          <AutoSubmitSelect name="estado" defaultValue={query.estado} className="field font-normal">
             <option value="">Todos</option>
             <option value="activos">Activos</option>
             <option value="desactivados">Desactivados</option>
-          </select>
+          </AutoSubmitSelect>
         </label>
         <div className="flex gap-2">
-          <button type="submit" className={buttonClasses({ variant: "secondary" }, "flex-1 sm:flex-none")}>
-            Filtrar
+          <button type="submit" className={buttonClasses({ variant: "secondary" })}>
+            Buscar
           </button>
           {filtering && (
             <Link href="/admin/usuarios" className={buttonClasses({ variant: "ghost" })}>
@@ -89,19 +90,23 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/usua
         </div>
       </form>
 
-      <p className="text-sm text-fg-muted" aria-live="polite">
-        {result.total === users.length
-          ? `${users.length} ${users.length === 1 ? "usuario" : "usuarios"}`
-          : `${result.total} de ${users.length} usuarios coinciden`}
-        {result.pages > 1 && ` · página ${result.page} de ${result.pages}`}
-      </p>
       {truncated && (
         <p role="alert" className="rounded-card bg-warning-soft p-3 text-sm text-warning">
           Hay más cuentas de las que se pueden mostrar de una vez. Usa la búsqueda para encontrar a una persona.
         </p>
       )}
 
-      <UsersEditor users={result.items} myId={staff.userId} emptyText={filtering ? "Ningún usuario coincide con la búsqueda o los filtros." : "Todavía no hay usuarios."} />
+      <UsersEditor
+        summary={
+          <p className="text-sm text-fg-muted" aria-live="polite">
+            {result.total === users.length
+              ? `${users.length} ${users.length === 1 ? "usuario" : "usuarios"}`
+              : `${result.total} de ${users.length} usuarios coinciden`}
+            {result.pages > 1 && ` · página ${result.page} de ${result.pages}`}
+          </p>
+        }
+        users={result.items}
+        myId={staff.userId} emptyText={filtering ? "Ningún usuario coincide con la búsqueda o los filtros." : "Todavía no hay usuarios."} />
 
       {result.pages > 1 && (
         <nav aria-label="Páginas de usuarios" className="flex flex-wrap items-center justify-between gap-3">

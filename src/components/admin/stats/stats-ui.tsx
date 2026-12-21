@@ -12,7 +12,7 @@ export function MoneyLines({ value, size = "lg" }: { value: Money; size?: "lg" |
   return (
     <span className="flex flex-col">
       {parts.map((c, i) => (
-        <span key={c} className={cn("font-extrabold tabular-nums", i === 0 ? (size === "lg" ? "text-3xl" : "text-xl") : "text-base text-fg-muted")}>
+        <span key={c} className={cn("whitespace-nowrap font-extrabold tabular-nums", i === 0 ? (size === "lg" ? "text-3xl" : "text-xl") : "text-base text-fg-muted")}>
           {formatCents(value[c], c)}
         </span>
       ))}
@@ -20,15 +20,53 @@ export function MoneyLines({ value, size = "lg" }: { value: Money; size?: "lg" |
   );
 }
 
-export function StatTile({ label, children, hint, href, tone }: { label: string; children: ReactNode; hint?: string; href?: string; tone?: "alert" }) {
+const DOT = { gold: "bg-gold", warning: "bg-warning", primary: "bg-primary-text", success: "bg-success" } as const;
+
+/**
+ * Tarjeta de un indicador. Con `href` es un enlace y lo indica con «›».
+ * `dot` marca el estado con un color (prioridad de un vistazo); `className`
+ * permite, por ejemplo, ocupar dos columnas en teléfonos.
+ */
+export function StatTile({
+  label,
+  children,
+  hint,
+  href,
+  tone,
+  dot,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: string;
+  href?: string;
+  tone?: "alert";
+  dot?: keyof typeof DOT;
+  className?: string;
+}) {
   const body = (
     <>
-      <span className="text-sm text-fg-muted">{label}</span>
-      <span className="mt-1">{children}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 text-sm text-fg-muted">
+          {dot && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[dot])} />}
+          <span className="min-w-0">{label}</span>
+        </span>
+        {href && (
+          <span aria-hidden className="text-lg leading-5 text-fg-subtle transition-colors group-hover/tile:text-gold">
+            ›
+          </span>
+        )}
+      </span>
+      <span className="mt-1 min-w-0">{children}</span>
       {hint && <span className="mt-1 text-xs text-fg-subtle">{hint}</span>}
     </>
   );
-  const cls = cn("flex flex-col rounded-card bg-surface p-4 ring-1 xl:py-3", tone === "alert" ? "ring-gold" : "ring-line", href && "hover:ring-gold/70");
+  const cls = cn(
+    "group/tile flex min-w-0 flex-col rounded-card bg-surface p-4 ring-1 xl:py-3",
+    tone === "alert" ? "ring-gold" : "ring-line",
+    href && "transition-[box-shadow,background-color] hover:bg-surface-2 hover:ring-gold/70 active:bg-surface-2",
+    className,
+  );
   return href ? (
     <Link href={href} className={cls}>
       {body}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderList } from "@/components/admin/orders/order-list";
 import { AutoRefresh } from "@/components/admin/orders/auto-refresh";
+import { tabCounts } from "@/components/admin/orders/tab-counts";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { RememberListUrl } from "@/components/admin/back-link";
@@ -26,10 +27,13 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
   const { vista } = await searchParams;
   const filter = TABS.find((t) => t.id === vista)?.id ?? "activos";
   const canCash = hasAnyRole(staff, ["admin", "cashier"]);
-  const [orders, feedbackDue] = await Promise.all([
+  const [orders, active, feedbackDue] = await Promise.all([
     listAdminOrders(filter),
+    // Para los contadores de las pestañas (si la vista ya son los activos, no se repite la consulta)
+    filter === "activos" ? null : listAdminOrders("activos"),
     canCash && !isWhatsAppApiEnabled() ? listFeedbackDue() : Promise.resolve([]),
   ]);
+  const counts = tabCounts(active ?? orders);
   // Con la API configurada, las encuestas pendientes se envían solas
   if (canCash) after(() => sendDueFeedback());
 
@@ -40,11 +44,13 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
       </Suspense>
       <AutoRefresh />
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl xl:text-5xl">Pedidos</h1>
+        <h1 className="display page-title xl:text-5xl">Pedidos</h1>
         <p className="text-fg-muted">Se actualiza sola cada 20 segundos. Los más antiguos primero.</p>
       </header>
-      <SectionTabs section="pedidos" roles={staff.roles} />
-      <nav aria-label="Filtrar pedidos" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <SectionTabs section="pedidos" roles={staff.roles} counts={counts} />
+      {/* Los filtros se desplazan de lado; el degradado avisa que hay más a la derecha */}
+      <div className="relative">
+      <nav aria-label="Filtrar pedidos" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 pr-8 overflow-y-hidden [scrollbar-width:none] sm:pr-1 [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -56,6 +62,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ped
           </Link>
         ))}
       </nav>
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-bg to-transparent sm:hidden" />
+      </div>
       {feedbackDue.length > 0 && (
         <section className="flex flex-col gap-2 rounded-panel bg-gold-soft p-4 ring-1 ring-gold">
           <p className="text-sm font-bold">Encuesta pendiente: entregados hace más de una hora</p>

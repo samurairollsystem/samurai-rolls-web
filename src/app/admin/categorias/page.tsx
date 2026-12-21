@@ -23,7 +23,7 @@ export default async function CategoriesPage() {
       </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl xl:text-5xl">Productos</h1>
+          <h1 className="display page-title xl:text-5xl">Productos</h1>
           <p className="max-w-[60ch] text-fg-muted">Secciones del menú. El orden define cómo aparecen en la tienda.</p>
         </div>
         <ButtonLink href="/admin/categorias/nueva">Nueva categoría</ButtonLink>

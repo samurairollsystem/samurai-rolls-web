@@ -23,7 +23,7 @@
   /* Texto */
   --color-fg: #f5f2ec;
   --color-fg-muted: #aba69e;
-  --color-fg-subtle: #827d76;
+  --color-fg-subtle: #918b83; /* texto secundario: ~5,6:1 sobre la superficie (AA con holgura) */
 
   /* Marca */
   --color-primary: #bd060b;

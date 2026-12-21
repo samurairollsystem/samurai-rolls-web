@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useActionState, useState, useTransition } from "react";
 import { PasswordField, TextField, type FormState } from "@/components/admin/form/fields";
 import { GuardedCancelButton, GuardedForm } from "@/components/admin/form/form-guard";
@@ -112,8 +113,8 @@ function ActiveToggle({ user }: { user: StaffUser }) {
       </Button>
     );
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      {user.active && <span className="text-xs text-fg-muted">No podrá entrar y perderá sus roles.</span>}
+    <span className="flex flex-wrap items-center gap-2 [&>button]:flex-1 xl:[&>button]:flex-none">
+      {user.active && <span className="w-full text-xs text-fg-muted xl:w-auto">No podrá entrar y perderá sus roles.</span>}
       <Button
         size="sm"
         variant={user.active ? "danger" : "secondary"}
@@ -132,7 +133,7 @@ function ActiveToggle({ user }: { user: StaffUser }) {
   );
 }
 
-export function UsersEditor({ users, myId, emptyText }: { users: StaffUser[]; myId: string; emptyText: string }) {
+export function UsersEditor({ users, myId, emptyText, summary }: { users: StaffUser[]; myId: string; emptyText: string; summary?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-4">
@@ -141,29 +142,39 @@ export function UsersEditor({ users, myId, emptyText }: { users: StaffUser[]; my
           <CreateUserForm onDone={() => setEditing(null)} />
         </section>
       ) : (
-        <Button className="self-start" onClick={() => setEditing("new")}>
-          Nuevo usuario
-        </Button>
+        <div className="flex items-center justify-between gap-3">
+          {summary ?? <span />}
+          <Button className="shrink-0" onClick={() => setEditing("new")}>
+            + Nuevo usuario
+          </Button>
+        </div>
       )}
+      {editing === "new" && summary}
       {users.length === 0 && <p className="rounded-panel bg-surface p-6 text-fg-muted ring-1 ring-line">{emptyText}</p>}
       <ul className="flex flex-col gap-3 xl:gap-2">
         {users.map((u) => (
           <li key={u.id} className={editing === u.id ? "rounded-panel bg-surface p-5 ring-1 ring-gold" : "rounded-panel bg-surface p-4 ring-1 ring-line xl:py-2.5"}>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="flex min-w-0 flex-1 flex-col xl:flex-row xl:flex-wrap xl:items-baseline xl:gap-x-3">
-                <span className="font-bold">
-                  {u.fullName || u.email}
-                  {u.id === myId && <span className="text-sm font-normal text-fg-subtle"> (tú)</span>}
-                </span>
-                <span className="text-sm text-fg-subtle">
-                  {u.email} · {u.lastSignInAt ? `último acceso ${when.format(new Date(u.lastSignInAt))}` : "nunca ha entrado"}
-                </span>
+            {/*
+              Teléfono: nombre + rol / correo / último acceso / acciones a lo ancho.
+              Escritorio ancho: una fila (datos · roles · acciones).
+            */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:items-center">
+              <span className="min-w-0 font-bold">
+                {u.fullName || u.email}
+                {u.id === myId && <span className="text-sm font-normal text-fg-subtle"> (tú)</span>}
               </span>
-              <span className="flex flex-wrap gap-1">
+              <span className="flex flex-wrap justify-end gap-1 xl:col-start-2 xl:row-start-1 xl:row-span-2">
                 {!u.active ? <Badge tone="danger">Desactivado</Badge> : u.roles.length === 0 ? <Badge tone="warning">Sin rol</Badge> : u.roles.map((r) => <Badge key={r} tone={r === "admin" ? "gold" : "neutral"}>{ROLE_LABELS[r]}</Badge>)}
               </span>
+              <span className="col-span-2 flex min-w-0 flex-col text-sm text-fg-subtle xl:col-span-1 xl:flex-row xl:gap-x-2">
+                <span className="break-all">{u.email}</span>
+                <span className="hidden xl:inline" aria-hidden>
+                  ·
+                </span>
+                <span>{u.lastSignInAt ? `Último acceso ${when.format(new Date(u.lastSignInAt))}` : "Nunca ha entrado"}</span>
+              </span>
               {u.id !== myId && (
-                <span className="flex flex-wrap gap-2">
+                <span className="col-span-2 mt-2 flex gap-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:mt-0 [&>*]:flex-1 xl:[&>*]:flex-none">
                   {u.active && editing !== u.id && (
                     <Button size="sm" variant="secondary" onClick={() => setEditing(u.id)}>
                       Editar

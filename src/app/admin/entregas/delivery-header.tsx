@@ -9,7 +9,7 @@ export function DeliveryHeader({ title, description, roles, engineEnabled, actio
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl xl:text-5xl">{title}</h1>
+          <h1 className="display page-title xl:text-5xl">{title}</h1>
           <p className="max-w-[70ch] text-fg-muted">{description}</p>
         </div>
         {actions}

@@ -19,7 +19,28 @@ export type MessageRow = {
 const when = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", hour: "numeric", minute: "2-digit" });
 
 /** Avisos al cliente: un botón por mensaje, con el texto listo en WhatsApp. */
-export function CustomerMessages({ orderId, rows, apiEnabled, className }: { orderId: string; rows: MessageRow[]; apiEnabled: boolean; className?: string }) {
+/** Qué falta para poder enviar un aviso que todavía no está disponible. */
+const UNAVAILABLE: Partial<Record<NotificationKind, string>> = {
+  out_for_delivery: "Disponible al despachar el pedido",
+  ready_for_pickup: "Disponible cuando el pedido esté listo",
+  feedback: "Disponible al entregar el pedido",
+};
+
+export function CustomerMessages({
+  orderId,
+  orderNumber,
+  customerName,
+  rows,
+  apiEnabled,
+  className,
+}: {
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  rows: MessageRow[];
+  apiEnabled: boolean;
+  className?: string;
+}) {
   const [, start] = useTransition();
   const [justSent, setJustSent] = useState<NotificationKind[]>([]);
 
@@ -27,6 +48,10 @@ export function CustomerMessages({ orderId, rows, apiEnabled, className }: { ord
     <section className={cn("flex flex-col gap-3 rounded-panel bg-surface p-5 ring-1 ring-line sm:p-6", className)}>
       <div className="flex flex-col gap-1">
         <h2 className="display text-3xl">Mensajes al cliente</h2>
+        {/* A quién se escribe: evita enviar un aviso al pedido equivocado */}
+        <p className="text-sm font-bold">
+          Para {customerName} · {orderNumber}
+        </p>
         <p className="text-sm text-fg-muted">
           {apiEnabled
             ? "Se envían solos por la API de WhatsApp. Si alguno falla, envíalo con su botón."
@@ -40,13 +65,15 @@ export function CustomerMessages({ orderId, rows, apiEnabled, className }: { ord
             <li
               key={r.kind}
               className={cn(
-                "flex flex-wrap items-center gap-3 rounded-card p-3 ring-1",
+                // Teléfono: texto arriba y botón debajo a todo lo ancho; desde 640 px, en una fila
+                "flex flex-col gap-3 rounded-card p-3 ring-1 sm:flex-row sm:items-center",
                 r.suggested && !sent ? "bg-gold-soft ring-gold" : "bg-bg ring-line",
-                !r.available && "opacity-50",
+                !r.available && "border border-dashed border-line-strong bg-transparent ring-0",
               )}
             >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-bold">{NOTIFICATION_LABELS[r.kind]}</span>
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                <span className="flex min-w-0 flex-1 flex-col">
+                <span className={cn("text-sm font-bold", !r.available && "text-fg-muted")}>{NOTIFICATION_LABELS[r.kind]}</span>
                 <span className="text-xs text-fg-subtle">
                   {r.auto === "sent"
                     ? "Enviado automáticamente"
@@ -57,13 +84,14 @@ export function CustomerMessages({ orderId, rows, apiEnabled, className }: { ord
                         : justSent.includes(r.kind)
                           ? "Enviado"
                           : !r.available
-                            ? "Disponible cuando el pedido llegue a ese paso"
+                            ? (UNAVAILABLE[r.kind] ?? "Disponible cuando el pedido llegue a ese paso")
                             : r.suggested
                               ? "Toca enviarlo ahora"
                               : "Sin enviar"}
                 </span>
+                </span>
+                {sent && <Check className="size-5 shrink-0 text-success" aria-label="Enviado" />}
               </span>
-              {sent && <Check className="size-5 text-success" aria-label="Enviado" />}
               {r.href && r.available && (
                 <a
                   href={r.href}
@@ -76,7 +104,7 @@ export function CustomerMessages({ orderId, rows, apiEnabled, className }: { ord
                     });
                   }}
                   className={cn(
-                    "inline-flex h-10 items-center gap-2 rounded-control px-4 text-sm font-bold",
+                    "inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-bold sm:h-10 sm:w-auto",
                     r.suggested && !sent ? "bg-primary text-on-primary" : "text-fg ring-1 ring-inset ring-line-strong",
                   )}
                 >

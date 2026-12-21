@@ -21,7 +21,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
     <div className="mx-auto flex max-w-4xl xl:max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-2">
         <BackLink href="/admin/productos" label="Productos" />
-        <h1 className="display text-6xl xl:text-5xl">{product.name}</h1>
+        <h1 className="display page-title xl:text-5xl">{product.name}</h1>
         {product.isActive && (
           <Link href={`/producto/${product.slug}`} target="_blank" className="self-start text-sm font-bold text-gold hover:underline">
             Ver en la tienda

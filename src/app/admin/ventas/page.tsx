@@ -39,7 +39,7 @@ export default async function SalesSettingsPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8 xl:max-w-7xl">
       <header className="flex flex-col gap-2">
-        <h1 className="display text-6xl xl:text-5xl">Pagos y entrega</h1>
+        <h1 className="display page-title xl:text-5xl">Pagos y entrega</h1>
         <p className="max-w-[64ch] text-fg-muted">Abre o cierra la tienda, elige monedas y modalidades de entrega, y carga tus métodos de pago y zonas.</p>
       </header>
       <div className="contents xl:grid xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] xl:items-start xl:gap-6">

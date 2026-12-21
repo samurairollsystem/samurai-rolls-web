@@ -24,7 +24,7 @@ export default async function CombosPage() {
       </Suspense>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="display text-6xl xl:text-5xl">Productos</h1>
+          <h1 className="display page-title xl:text-5xl">Productos</h1>
           <p className="max-w-[60ch] text-fg-muted">Combos: varios platos a un precio propio.</p>
         </div>
         {items.length > 0 && <ButtonLink href="/admin/combos/nuevo">Nuevo combo</ButtonLink>}

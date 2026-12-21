@@ -36,9 +36,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <UnsavedChangesProvider>
       <div className="flex min-h-full flex-1 flex-col md:flex-row">
-        {/* Teléfono: barra superior con la sección actual y el botón de menú */}
-        <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur md:hidden">
-          <div className="flex items-center px-4 py-3">
+        {/* Teléfono: una sola barra compacta con la marca y el botón de menú */}
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur md:hidden">
+          <div className="min-w-0">
             <BrandMark settings={settings} href="/admin" />
           </div>
           <AdminMobileNav roles={staff.roles} account={account} signOutAction={signOut} />
@@ -64,7 +64,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   if (!getPublicEnv()) {
     return (
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 px-5 py-16">
-        <h1 className="display text-6xl xl:text-5xl">Panel</h1>
+        <h1 className="display page-title xl:text-5xl">Panel</h1>
         <SetupNotice />
       </main>
     );
