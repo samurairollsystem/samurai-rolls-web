@@ -8,13 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:db": "node supabase/tests/run-migrations.mjs && node supabase/tests/delivery-engine.mjs",
+    "test:db": "node supabase/tests/run-migrations.mjs && node supabase/tests/delivery-engine.mjs && node supabase/tests/delivery-admin.mjs",
     "gen:types": "node supabase/tests/gen-types.mjs",
     "test:unit": "node --import ./tests/register.mjs --test \"tests/**/*.test.mjs\"",
     "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:db && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
+    "@googlemaps/js-api-loader": "^2.1.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
@@ -24,11 +25,14 @@
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
+    "terra-draw": "^1.41.0",
+    "terra-draw-google-maps-adapter": "^1.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/google.maps": "^3.67.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -151,3 +151,47 @@ El servicio corre en la PC del local, junto a la impresora térmica de 80 mm, co
 - **Zonas:** las existentes quedan en `pricing_mode = 'fixed'` con sus tarifas. Una zona `free` no admite tarifas; una zona `distance` exige base y precio por km. Cada cambio de zonas, recargos u origen sube `delivery_config.tariff_version`.
 - **RLS:** cotizaciones y registro de llamadas solo los escribe el servidor; caja y admin leen cotizaciones; solo admin edita configuración, zonas y recargos.
 - Pruebas: `supabase/tests/delivery-engine.mjs` (parte de `npm run test:db`).
+
+### 8.1 Distancias de Google: qué se guarda (Fase 4)
+
+Condiciones revisadas el 20-12-2026 (Google Maps Platform Service Specific Terms, §19 Routes API, y la página «Policies» de Routes API). De Routes API solo se pueden **cachear latitud y longitud hasta 30 días** (y los `place_id` sin límite). La **distancia** (`routes.distanceMeters`) es contenido de Google sin permiso de caché ni de almacenamiento. Por eso:
+
+| Dato | Qué hace el código |
+| --- | --- |
+| Coordenadas del cliente | Son del cliente (no salen de Google): se guardan en la cotización y en el pedido, como en la Fase 2. |
+| Caché de rutas | **No existe.** `route_cache_hours` no se usa. Cada cotización por distancia es una consulta. |
+| Cotización (`delivery_quotes`) | `distance_m` siempre `null`. El desglose no lleva `distance_m` ni `distance_km`; sí los importes (base, por distancia, recargos, mínimo, máximo, final) y el código técnico del proveedor. |
+| Registro (`delivery_provider_calls`) | Proveedor, tipo, código normalizado en `status`, latencia, cotización y fecha. Sin clave, dirección ni respuesta. |
+| Pedido (`orders.delivery_fee_breakdown`) | Copia del desglose de la cotización: tampoco lleva la distancia. |
+| Navegador | Recibe el precio o «Costo por confirmar». Nunca la distancia. |
+
+Los importes son el precio de Samurai Rolls, no contenido de Google; aun así, el importe por distancia permite deducir los km aproximados. Si quieres máxima prudencia, confírmalo con Google o con un asesor legal.
+
+**Conflicto con el esquema actual.** El check `delivery_quotes_verified_has_route` exige `distance_m` para el estado `verified`, así que hoy una cotización verificada (por distancia o de zona fija) no se puede guardar: el servicio la degrada a «costo por confirmar». **Migración mínima propuesta (NO aplicada, pendiente de aprobación):**
+
+```sql
+alter table public.delivery_quotes drop constraint delivery_quotes_verified_has_route;
+-- La distancia de Google no se almacena
+alter table public.delivery_quotes add constraint delivery_quotes_no_route_distance check (distance_m is null);
+-- verified: o vino del proveedor (zona por distancia) o es tarifa fija de zona
+alter table public.delivery_quotes add constraint delivery_quotes_verified_source
+  check (status <> 'verified' or provider is not null or breakdown ->> 'rule' = 'fixed');
+alter table public.delivery_config alter column route_cache_hours set default 0;
+update public.delivery_config set route_cache_hours = 0;
+```
+
+Probada en PGlite sobre todas las migraciones: rechaza `verified` sin origen y cualquier `distance_m`; acepta `verified` por distancia y de zona fija, `unverified` y `free`. No toca pedidos ni cotizaciones existentes (el motor nunca se activó, así que no hay ninguna).
+
+**Servicio:** `src/services/delivery/quote.service.ts` (`requestDeliveryQuote`). Aislado: nada lo llama todavía, y con `engine_enabled = false` responde `disabled` sin leer zonas ni llamar a Google.
+
+### 8.2 Panel de Entregas (Fase 5)
+
+`/admin/entregas` (solo `admin`): resumen, zonas, cobertura, tarifas, recargos, despacho y proveedor, y calculadora. Escribe con la sesión del administrador sobre las tablas de la Fase 2 (`delivery_zones`, `delivery_surcharges`, `delivery_config`): RLS vuelve a comprobar el rol y `audit_row()` deja en `audit_log` quién, cuándo, la fila anterior y la nueva. No usa la clave secreta, no toca `engine_enabled` ni consulta a Google. Reglas compartidas por formulario y servidor: `src/services/delivery/admin-rules.ts`. Pruebas: `tests/delivery-admin.test.mjs` y `supabase/tests/delivery-admin.mjs`.
+
+**Editor de cobertura.** Con `NEXT_PUBLIC_MAPS_BROWSER_KEY` configurada, cada zona se dibuja y edita sobre Google Maps (Maps JavaScript API) con Terra Draw y su adaptador para Google Maps: dibujar con clics, cerrar el polígono, seleccionar, mover y agregar o eliminar vértices, cancelar cambios, eliminar la geometría con confirmación, ver las demás zonas por modalidad y estado, resaltar superposiciones con igual prioridad y centrar en la zona o en el despacho. No se usa `google.maps.drawing.DrawingManager` (la Drawing Library ya no está disponible desde la versión 3.65). El mapa solo entrega GeoJSON al formulario; al guardar, el servidor lo valida con el motor geográfico y pide confirmación antes de modificar una zona existente. Los polígonos con huecos se muestran pero se editan en GeoJSON. **Sin clave válida** (o si es igual a `MAPS_SERVER_KEY`), el panel muestra un aviso y sigue funcionando con el GeoJSON y el esquema SVG.
+
+**Cambios de base de datos sugeridos (no aplicados):**
+- `audit_log` no tiene columna de **motivo**. Hoy el panel registra quién, cuándo y los valores, pero no el porqué. Opción mínima: columna `reason text` y que el panel la envíe con una variable de sesión que lea `audit_row()`.
+- La regla «una zona gratuita no tiene recargos propios» la valida el servidor, no la base. Un activador en `delivery_surcharges`/`delivery_zones` la haría inviolable.
+- El borrado de zonas comprueba referencias antes de borrar; entre la comprobación y el borrado podría aparecer una referencia nueva (`ON DELETE SET NULL`). Una función `delete_delivery_zone(id)` que bloquee y compruebe en la misma transacción lo cerraría.
+- `delivery_config` permite al admin cambiar `engine_enabled` por la API. El panel no lo expone; si se quiere que solo se active con un procedimiento explícito, separar ese permiso.

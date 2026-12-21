@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -17,6 +17,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   tone = "danger",
+  details,
   onConfirm,
   onCancel,
 }: {
@@ -26,6 +27,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   cancelLabel: string;
   tone?: "danger" | "primary";
+  /** Contenido adicional bajo el mensaje (p. ej. la lista de cambios) */
+  details?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -57,6 +60,7 @@ export function ConfirmDialog({
             </p>
           )}
         </div>
+        {details}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button ref={cancelRef} variant="secondary" onClick={onCancel}>
             {cancelLabel}

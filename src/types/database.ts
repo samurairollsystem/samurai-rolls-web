@@ -527,8 +527,8 @@ export type Database = {
           name: string;
           amount_usd_cents: number;
           days: number[];
-          starts_at: unknown | null;
-          ends_at: unknown | null;
+          starts_at: string | null;
+          ends_at: string | null;
           zone_id: string | null;
           is_active: boolean;
           created_at: string;
@@ -539,8 +539,8 @@ export type Database = {
           name: string;
           amount_usd_cents: number;
           days?: number[];
-          starts_at?: unknown | null;
-          ends_at?: unknown | null;
+          starts_at?: string | null;
+          ends_at?: string | null;
           zone_id?: string | null;
           is_active?: boolean;
           created_at?: string;
@@ -551,8 +551,8 @@ export type Database = {
           name?: string;
           amount_usd_cents?: number;
           days?: number[];
-          starts_at?: unknown | null;
-          ends_at?: unknown | null;
+          starts_at?: string | null;
+          ends_at?: string | null;
           zone_id?: string | null;
           is_active?: boolean;
           created_at?: string;
@@ -1978,7 +1978,7 @@ export type Database = {
         Returns: boolean;
       };
       purge_delivery_quotes: {
-        Args: { p_older_than?: unknown };
+        Args: { p_older_than?: string };
         Returns: number;
       };
       record_refund: {

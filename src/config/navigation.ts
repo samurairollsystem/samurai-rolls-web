@@ -71,6 +71,8 @@ export const adminModules: AdminModule[] = [
     description: "Cuentas del personal y qué puede ver cada una." },
   { slug: "ventas", label: "Pagos y entrega", group: "administracion", roles: ["admin"], status: "ready",
     description: "Abrir la tienda, monedas, tasa BCV, métodos de pago y zonas de delivery." },
+  { slug: "entregas", label: "Entregas", group: "administracion", roles: ["admin"], status: "ready",
+    description: "Motor de delivery: zonas con cobertura, tarifas, recargos, punto de despacho y calculadora." },
   { slug: "configuracion", label: "Marca y contacto", group: "configuracion", roles: ["admin"], status: "ready",
     description: "Logotipo, favicon, portada, datos de contacto y horario." },
   // Próximas etapas (no aparecen en el menú)
@@ -107,7 +109,8 @@ export function activeAdminSection(pathname: string, roles: StaffRole[]): { grou
   return m ? { group: adminGroups[m.group], label: m.label } : { group: "Panel", label: "Panel" };
 }
 
-export type AdminTab = { href: string; label: string; roles: StaffRole[] };
+/** exact: la pestaña solo se marca en su ruta exacta (p. ej. el resumen de un módulo con subpáginas). */
+export type AdminTab = { href: string; label: string; roles: StaffRole[]; exact?: boolean };
 
 /** Pestañas dentro de cada módulo agrupado. */
 export const adminSections = {
@@ -124,5 +127,14 @@ export const adminSections = {
   biblioteca: [
     { href: "/admin/biblioteca", label: "Imágenes", roles: ["admin"] },
     { href: "/admin/banners", label: "Banners", roles: ["admin"] },
+  ],
+  entregas: [
+    { href: "/admin/entregas", label: "Resumen", roles: ["admin"], exact: true },
+    { href: "/admin/entregas/zonas", label: "Zonas", roles: ["admin"] },
+    { href: "/admin/entregas/cobertura", label: "Cobertura", roles: ["admin"] },
+    { href: "/admin/entregas/tarifas", label: "Tarifas", roles: ["admin"] },
+    { href: "/admin/entregas/recargos", label: "Recargos", roles: ["admin"] },
+    { href: "/admin/entregas/despacho", label: "Despacho y proveedor", roles: ["admin"] },
+    { href: "/admin/entregas/calculadora", label: "Calculadora", roles: ["admin"] },
   ],
 } satisfies Record<string, AdminTab[]>;

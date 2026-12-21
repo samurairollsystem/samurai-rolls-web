@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { CheckboxField, FormSection, SelectField, TextAreaField, TextField, type FormState } from "@/components/admin/form/fields";
@@ -227,6 +228,10 @@ export function ZonesSection({ zones }: { zones: AdminZone[] }) {
   const fee = (c: number | null, cur: CurrencyCode) => (c === null ? "por confirmar" : formatCents(c, cur));
   return (
     <FormSection title="Zonas de delivery" description="Costo fijo por zona. Si una zona no tiene costo en la moneda del pedido, lo confirmas tú desde el pedido antes de aprobar el pago.">
+      <p className="text-sm text-fg-muted">
+        Cobertura con polígonos, tarifas por distancia, prioridades y recargos:{" "}
+        <Link href="/admin/entregas/zonas" className="font-bold text-gold hover:underline">Entregas</Link>.
+      </p>
       <ul className="flex flex-col gap-3">
         {zones.map((z) =>
           editing === z.id ? (

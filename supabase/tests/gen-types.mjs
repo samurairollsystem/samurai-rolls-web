@@ -41,6 +41,7 @@ const enumNames = new Set(enums.map((e) => e.name));
 
 const SCALAR = {
   uuid: "string", text: "string", varchar: "string", date: "string", timestamptz: "string", timestamp: "string",
+  time: "string", timetz: "string", interval: "string",
   int2: "number", int4: "number", int8: "number", numeric: "number", float4: "number", float8: "number",
   bool: "boolean", jsonb: "Json", json: "Json", void: "undefined",
 };
